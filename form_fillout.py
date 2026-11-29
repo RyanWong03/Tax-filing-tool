@@ -24,7 +24,13 @@ class Form:
                 n += 1
                 self.widgets[n] = o
 
+        self.written = {}   # widget number -> value written
+
     def put(self, n, value):
+        if n in self.written:
+            raise ValueError(f"widget {n} written twice: {self.written[n]!r} then {value!r}")
+        self.written[n] = value
+
         o = self.widgets[n]
         if isinstance(value, bool):  # checkbox: True/False
             on = next(k for k in o["/AP"]["/N"].keys() if k != "/Off")
