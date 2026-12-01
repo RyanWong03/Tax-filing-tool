@@ -536,7 +536,7 @@ def schedule_d_fillout(context):
     form = form_fillout.Form(f"{library.FED_FORM_DIR}f1040sd.pdf")
 
     #QOF's
-    if context.schedule_d.disposal_qof:
+    if context.schedule_d.disposal_qof is True:
         form.put(3, True)
     else:
         form.put(4, True)
@@ -547,27 +547,27 @@ def schedule_d_fillout(context):
     form.put(9, context.schedule_d.code_a_proceeds_total)
     form.put(10, context.schedule_d.code_a_cost_basis_total)
     form.put(11, context.schedule_d.code_a_adjustments_total)
-    form.put(12, context.schedule_d.code_a_gain_loss_total)
+    form.put(12, library.pdf_amount(context.schedule_d.code_a_gain_loss_total))
 
     #Line 1c
     form.put(13, context.schedule_d.code_b_proceeds_total)
     form.put(14, context.schedule_d.code_b_cost_basis_total)
     form.put(15, context.schedule_d.code_b_adjustments_total)
-    form.put(16, context.schedule_d.code_b_gain_loss_total)
+    form.put(16, library.pdf_amount(context.schedule_d.code_b_gain_loss_total))
 
     #Line 1d
     form.put(17, context.schedule_d.code_c_proceeds_total)
     form.put(18, context.schedule_d.code_c_cost_basis_total)
     form.put(19, context.schedule_d.code_c_adjustments_total)
-    form.put(20, context.schedule_d.code_c_gain_loss_total)
+    form.put(20, library.pdf_amount(context.schedule_d.code_c_gain_loss_total))
 
-    #Per aggregate_schedule_d, omitting lines 4 and 5.
+    #Per aggregate_schedule_d, omitting lines 4 and 5 (fields 21 & 22).
 
     #Line 6
     form.put(23, context.schedule_d.short_term_capital_loss_carryover)
 
     #Line 7
-    form.put(24, context.schedule_d.net_short_term_gain_loss)
+    form.put(24, library.pdf_amount(context.schedule_d.net_short_term_gain_loss))
 
     #Note: Line 8a (fields 25-28) can be left blank because we are filling out Form 8949 every time.
 
@@ -575,21 +575,21 @@ def schedule_d_fillout(context):
     form.put(29, context.schedule_d.code_d_proceeds_total)
     form.put(30, context.schedule_d.code_d_cost_basis_total)
     form.put(31, context.schedule_d.code_d_adjustments_total)
-    form.put(32, context.schedule_d.code_d_gain_loss_total)
+    form.put(32, library.pdf_amount(context.schedule_d.code_d_gain_loss_total))
 
     #Line 9
     form.put(33, context.schedule_d.code_e_proceeds_total)
     form.put(34, context.schedule_d.code_e_cost_basis_total)
     form.put(35, context.schedule_d.code_e_adjustments_total)
-    form.put(36, context.schedule_d.code_e_gain_loss_total)
+    form.put(36, library.pdf_amount(context.schedule_d.code_e_gain_loss_total))
 
     #Line 10
     form.put(37, context.schedule_d.code_f_proceeds_total)
     form.put(38, context.schedule_d.code_f_cost_basis_total)
     form.put(39, context.schedule_d.code_f_adjustments_total)
-    form.put(40, context.schedule_d.code_f_gain_loss_total)
+    form.put(40, library.pdf_amount(context.schedule_d.code_f_gain_loss_total))
 
-    #Per aggregate_schedule_d, omitting lines 11 and 12.
+    #Per aggregate_schedule_d, omitting lines 11 and 12 (fields 41 & 42).
 
     #Line 13
     form.put(43, context.schedule_d.capital_gain_distributions)
@@ -598,6 +598,39 @@ def schedule_d_fillout(context):
     form.put(44, context.schedule_d.long_term_capital_loss_carryover)
 
     #Line 15
-    form.put(45, context.schedule_d.net_long_term_gain_loss)
+    form.put(45, library.pdf_amount(context.schedule_d.net_long_term_gain_loss))
 
     #Line 16
+    form.put(46, library.pdf_amount(context.schedule_d.line_16))
+
+    #Line 17
+    if context.schedule_d.line_17 is True:
+        form.put(47, True)
+    elif context.schedule_d.line_17 is False:
+        form.put(48, True)
+
+    #Line 18
+    if context.schedule_d.rate_gain_28 > 0:
+        form.put(49, context.schedule_d.rate_gain_28)
+
+    #Line 19
+    if context.schedule_d.unrecaptured_sec_1250_gain > 0:
+        form.put(50, context.schedule_d.unrecaptured_sec_1250_gain)
+
+    #Line 20
+    if context.schedule_d.line_20 is True:
+        form.put(51, True)
+    elif context.schedule_d.line_20 is False:
+        form.put(52, True)
+
+    #Line 21
+    if context.schedule_d.line_21 < 0:
+        #The form supplies us with the parentheses but line_21 is
+        #a negative number so get the absolute value
+        form.put(53, abs(context.schedule_d.line_21))
+
+    #Line 22
+    if context.schedule_d.line_22 is True:
+        form.put(54, True)
+    elif context.schedule_d.line_22 is False:
+        form.put(55, True)
