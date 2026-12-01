@@ -564,7 +564,8 @@ def schedule_d_fillout(context):
     #Per aggregate_schedule_d, omitting lines 4 and 5 (fields 21 & 22).
 
     #Line 6
-    form.put(23, context.schedule_d.short_term_capital_loss_carryover)
+    if context.schedule_d.short_term_capital_loss_carryover > 0:
+        form.put(23, context.schedule_d.short_term_capital_loss_carryover)
 
     #Line 7
     form.put(24, library.pdf_amount(context.schedule_d.net_short_term_gain_loss))
@@ -595,7 +596,8 @@ def schedule_d_fillout(context):
     form.put(43, context.schedule_d.capital_gain_distributions)
 
     #Line 14
-    form.put(44, context.schedule_d.long_term_capital_loss_carryover)
+    if context.schedule_d.long_term_capital_loss_carryover > 0:
+        form.put(44, context.schedule_d.long_term_capital_loss_carryover)
 
     #Line 15
     form.put(45, library.pdf_amount(context.schedule_d.net_long_term_gain_loss))
@@ -614,8 +616,8 @@ def schedule_d_fillout(context):
         form.put(49, context.schedule_d.rate_gain_28)
 
     #Line 19
-    if context.schedule_d.unrecaptured_sec_1250_gain > 0:
-        form.put(50, context.schedule_d.unrecaptured_sec_1250_gain)
+    if context.schedule_d.unrecaptured_section_1250_gain > 0:
+        form.put(50, context.schedule_d.unrecaptured_section_1250_gain)
 
     #Line 20
     if context.schedule_d.line_20 is True:
@@ -634,3 +636,5 @@ def schedule_d_fillout(context):
         form.put(54, True)
     elif context.schedule_d.line_22 is False:
         form.put(55, True)
+
+    form.save(f"{library.get_data_dir()}/{context.tax_year}/federal/schedule_d.pdf")

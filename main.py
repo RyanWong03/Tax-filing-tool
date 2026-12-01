@@ -88,12 +88,12 @@ def main():
 #   context: The tax context object containing the current tax year and other relevant information.
 def fill_out_forms(context):
     if federal.forms.schedule_b.is_filing_schedule_b(context):
-        print("YES")
         federal.forms.schedule_b.schedule_b_fillout(context)
-    else:
-        print("NO")
 
     federal.forms.form_8949.form_8949_fillout(context)
+
+    if federal.forms.schedule_d.is_filing_schedule_d(context):
+        federal.forms.schedule_d.schedule_d_fillout(context)
 
 if __name__ == "__main__":
     main()
