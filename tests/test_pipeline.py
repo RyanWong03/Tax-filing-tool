@@ -12,6 +12,10 @@ import json
 # These tests run the whole path: typed answers -> stored entries -> Schedule B and D totals.
 # They catch a mismatch between what the entry code stores and what the math code reads.
 
+def read_worksheet(name):
+    with open(os.path.join(library.get_data_dir(), f"{name}_{YEAR}.json")) as f:
+        return json.load(f)
+
 def form_8949_pages():
     """Names of the Form 8949 pages that were written to the (temp) data directory."""
     pattern = f"{library.get_data_dir()}/{YEAR}/federal/form_8949_*.pdf"
@@ -363,3 +367,63 @@ def test_main_with_scattered_losses_and_carryover_making_a_net_capital_loss(monk
         worksheet = json.load(f)
     assert worksheet["line_8"] == 2000      # short-term carryover (Schedule D line 6)
     assert worksheet["line_13"] == 6000     # long-term carryover (Schedule D line 14)
+
+def test_main_with_unrecaptured_1250_gain_reduced_by_carryover_and_short_term_loss(monkeypatch):
+    # Last year: ST 0, LT loss 4000, total 4000, only 3000 deducted -> 1000 long-term carryover, no short-term.
+    # Carryover worksheet by hand: l4=3000, l5=0, l9=4000, l10=0, l11=3000, l12=3000, l13=1000.
+    prior = {"form_1040_line_15": 50000, "schedule_d_line_7": 0, "schedule_d_line_15": -4000,
+             "schedule_d_line_16": -4000, "schedule_d_line_21": -3000}
+
+    # Short-term: AAPL -1000, NVDA +500 = -500.                               line 7  = -500
+    # Long-term:  VNQ +6000, MSFT -1000 = 5000, plus 3000 distributions, minus 1000 carryover.
+    #                                                                         line 15 = 7000
+    # Line 16 = 6500, a gain, so it goes to Form 1040 line 7a. Net long-term is a gain, so line 17 is Yes.
+    # 1099-DIV: ordinary 300, qualified 200, capital gain distributions 3000, box 2b (unrecaptured 1250) 2500.
+    # Income: 60000 + 300 + 6500 = 66800. Taxable income: 66800 - 15750 = 51050.
+    #
+    # Unrecaptured Section 1250 Gain Worksheet by hand:
+    #   l11 = 2500 (box 2b), l13 = 2500
+    #   l15 = -500 (short-term loss), l16 = -1000 (long-term carryover), l17 = 1500
+    #   l18 = 2500 - 1500 = 1000   -> Schedule D line 19, so line 20 is No (Schedule D Tax Worksheet).
+    # Nothing withheld, so tax is owed and there are no refund questions.
+    run_main(monkeypatch, [
+        "2025", "single",
+        "60000", "0", "no",
+        "n",                                                                                   # no 1099-INT
+        "", "Fidelity", "300", "200", "3000", "2500", "0", "0", "no",                          # 1099-DIV
+        "A", "Fidelity", "100 shares of AAPL", "01/15/2025", "08/01/2025", "3000", "4000", "0", "0", "0", "0", "yes",  # short-term loss
+        "Fidelity", "50 shares of NVDA", "02/01/2025", "09/01/2025", "2500", "2000", "0", "0", "0", "0", "no",         # short-term gain
+        "D", "Fidelity", "100 shares of VNQ", "01/01/2023", "06/01/2025", "9000", "3000", "0", "0", "0", "0", "yes",   # long-term gain
+        "Fidelity", "5000 shares of MSFT", "01/01/2023", "06/01/2025", "2000", "3000", "0", "0", "0", "0", "no",       # long-term loss
+    ], prior)
+
+    saved = saved_return()
+    assert saved["form_1040_line_15"] == 51050
+    assert saved["schedule_d_line_7"] == -500
+    assert saved["schedule_d_line_15"] == 7000
+    assert saved["schedule_d_line_16"] == 6500
+    assert saved["schedule_d_line_21"] == 0        # line 16 is a gain, so the loss limit line is never filled
+    assert form_8949_pages() == ["form_8949_0_0.pdf"]
+
+    assert read_worksheet("unrecaptured_section_1250_gain_worksheet") == {
+        "tax_year": YEAR,
+        "line_10": 0,
+        "line_11": 2500,    # box 2b
+        "line_12": 0,
+        "line_13": 2500,
+        "line_14": 0,
+        "line_15": -500,    # short-term loss
+        "line_16": -1000,   # long-term carryover
+        "line_17": 1500,    # 500 + 1000
+        "line_18": 1000,    # 2500 - 1500 = Schedule D line 19
+    }
+
+    # Schedule D Tax Worksheet (used because line 20 is No).
+    tax_ws = read_worksheet("schedule_d_tax_worksheet")
+    assert tax_ws["line_1"] == 51050
+    assert tax_ws["line_9"] == 6500     # smaller of Schedule D lines 15 and 16 (7000, 6500)
+    assert tax_ws["line_11"] == 1000    # Schedule D line 19
+    assert tax_ws["line_12"] == 1000
+    assert tax_ws["line_13"] == 5700    # 200 qualified dividends + 6500 - 1000
+    assert tax_ws["line_35"] == 1000
+    assert tax_ws["line_39"] == 0       # the 1250 gain falls in the ordinary brackets, so no 25% tax
