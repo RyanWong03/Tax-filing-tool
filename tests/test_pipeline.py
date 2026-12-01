@@ -7,6 +7,7 @@ import main
 import library
 import os
 import glob
+import json
 
 # These tests run the whole path: typed answers -> stored entries -> Schedule B and D totals.
 # They catch a mismatch between what the entry code stores and what the math code reads.
@@ -94,8 +95,8 @@ def test_typed_accrued_market_discount_reaches_schedule_b_interest(monkeypatch):
     assert context.schedule_b.taxable_interest == 126      # 125.50 rounds to 126
 
 # ======================= Whole program: main.main() from typed answers =======================
-def run_main(monkeypatch, answers):
-    library.save_tax_return(YEAR - 1, ZERO_PRIOR)
+def run_main(monkeypatch, answers, prior=ZERO_PRIOR):
+    library.save_tax_return(YEAR - 1, prior)
     type_answers(monkeypatch, answers)
     main.main()
 
@@ -324,3 +325,41 @@ def test_main_with_multiple_codes_forms(monkeypatch):
     assert saved["schedule_d_line_16"] == 615062
     assert saved["schedule_d_line_21"] == 0
     assert form_8949_pages() == ["form_8949_0_0.pdf", "form_8949_0_1.pdf", "form_8949_1_0.pdf", "form_8949_1_1.pdf", "form_8949_2_0.pdf"]
+
+def test_main_with_scattered_losses_and_carryover_making_a_net_capital_loss(monkeypatch):
+    # Last year: taxable income 50000, ST loss 5000, LT loss 6000, total 11000, only 3000 deducted.
+    # Same prior year as test_carryover_worksheet_short_and_long_term_losses in test_schedule_d.py.
+    # Carryover worksheet by hand: l4=3000, l5=5000, l7=3000, l8=2000 (short-term carryover);
+    #                              l9=6000, l11=0, l13=6000 (long-term carryover).
+    prior = {"form_1040_line_15": 50000, "schedule_d_line_7": -5000, "schedule_d_line_15": -6000,
+             "schedule_d_line_16": -11000, "schedule_d_line_21": -3000}
+
+    # This year's sales: short-term AAPL -4000, NVDA +500, TSLA -500 = -4000; line 7 = -4000 - 2000 = -6000.
+    #                    long-term  MSFT -6000, VOO +1000 = -5000;     line 15 = -5000 - 6000 = -11000.
+    # Line 16 = -17000. The deduction is limited to 3000, so line 21 = -3000 and Form 1040 line 7a = -3000.
+    # Income: 60000 - 3000 = 57000. Taxable income: 57000 - 15750 = 41250.
+    # Tax is about 4700 against 3000 withheld, so tax is owed and there are no refund questions.
+    run_main(monkeypatch, [
+        "2025", "single",
+        "60000", "3000", "no",
+        "n", "n",
+        "A", "Fidelity", "100 shares of AAPL", "01/15/2025", "08/01/2025", "5000", "9000", "0", "0", "0", "0", "yes",  # short-term loss
+        "Fidelity", "50 shares of NVDA", "02/01/2025", "09/01/2025", "3200", "2700", "0", "0", "0", "0", "yes",         # short-term gain
+        "Schwab", "20 shares of TSLA", "03/01/2025", "10/01/2025", "1800", "2300", "0", "0", "0", "0", "no",            # short-term loss
+        "D", "Fidelity", "5000 shares of MSFT", "01/01/2023", "06/01/2025", "4000", "10000", "0", "0", "0", "0", "yes", # long-term loss
+        "Vanguard", "20 shares of VOO", "04/05/2022", "10/23/2025", "12000", "11000", "0", "0", "0", "0", "no",         # long-term gain
+    ], prior)
+
+    saved = saved_return()
+    assert saved["form_1040_line_15"] == 41250
+    assert saved["schedule_d_line_7"] == -6000     # -4000 sales, -2000 short-term carryover
+    assert saved["schedule_d_line_15"] == -11000   # -5000 sales, -6000 long-term carryover
+    assert saved["schedule_d_line_16"] == -17000
+    assert saved["schedule_d_line_21"] == -3000
+    assert form_8949_pages() == ["form_8949_0_0.pdf"]
+
+    worksheet_path = os.path.join(library.get_data_dir(), f"capital_loss_carryover_worksheet_{YEAR}.json")
+    with open(worksheet_path) as f:
+        worksheet = json.load(f)
+    assert worksheet["line_8"] == 2000      # short-term carryover (Schedule D line 6)
+    assert worksheet["line_13"] == 6000     # long-term carryover (Schedule D line 14)
