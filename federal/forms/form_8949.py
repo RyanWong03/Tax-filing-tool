@@ -208,7 +208,7 @@ def fill_part(context, entries, code, x, part, i):
     form.put(totals + 1, cost_basis_sum)
     if adjustments_sum != 0:
         form.put(totals + 3, adjustments_sum)   # field totals+2 is skipped (code column)
-    form.put(totals + 4, gain_sum)
+    form.put(totals + 4, library.pdf_amount(gain_sum))
 
     form.save(path)
 
