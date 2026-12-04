@@ -2,12 +2,13 @@ import tax_context
 import federal.forms.schedule_b as schedule_b
 import federal.forms.form_8949 as form_8949
 import federal.forms.schedule_d as schedule_d
-from conftest import YEAR
 import main
 import library
 import os
 import glob
 import json
+
+YEAR = 2025
 
 # These tests run the whole path: typed answers -> stored entries -> Schedule B and D totals.
 # They catch a mismatch between what the entry code stores and what the math code reads.
@@ -112,7 +113,7 @@ def saved_return():
 def test_main_wages_only_refund_all_sent_to_taxpayer(monkeypatch):
     # 60000 wages, 6000 withheld. Tax 5075, refund 925. All of it sent to the taxpayer.
     run_main(monkeypatch, [
-        "2025", "single",
+        str(YEAR), "single",
         "60000", "6000", "no",     # W-2
         "n", "n",                  # no 1099-INT, no 1099-DIV
         "X", "X",                  # no short-term, no long-term sales
@@ -130,7 +131,7 @@ def test_main_wages_only_refund_all_sent_to_taxpayer(monkeypatch):
 def test_main_refund_split_after_a_wrong_first_attempt(monkeypatch, capsys):
     # First pair adds to 1025, not 925, so the program asks again. Second pair is 625 + 300 = 925.
     run_main(monkeypatch, [
-        "2025", "single",
+        str(YEAR), "single",
         "60000", "6000", "no",
         "n", "n", "X", "X",
         "925", "100",
@@ -144,7 +145,7 @@ def test_main_amount_owed_asks_no_refund_questions(monkeypatch):
     # 60000 wages, 3000 withheld. Tax 5075, owes 2075. There are no refund prompts, so no extra answers are given.
     # If the program asked anything more, type_answers would run out and raise StopIteration.
     run_main(monkeypatch, [
-        "2025", "single",
+        str(YEAR), "single",
         "60000", "3000", "no",
         "n", "n", "X", "X",
     ])
@@ -158,7 +159,7 @@ def test_main_with_interest_dividends_and_a_sale_reaches_the_form(monkeypatch):
     # Income 66500, taxable 50750. Qualified Dividends worksheet gives tax 5579 (the tax table would be 6085).
     # Paid in: 5000 + 20 + 10 = 5030. Owes 549 -> no refund questions.
     run_main(monkeypatch, [
-        "2025", "single",
+        str(YEAR), "single",
         "60000", "5000", "no",
         "",  "Chase", "1000", "0", "0", "20", "0", "no",                          # 1099-INT
         "",  "Fidelity", "500", "300", "0", "0", "10", "0", "no",                 # 1099-DIV
@@ -177,7 +178,7 @@ def test_main_with_interest_dividends_and_a_sale_reaches_the_form(monkeypatch):
 
 def test_main_unsupported_year_asks_again(monkeypatch):
     run_main(monkeypatch, [
-        "1999", "2025", "single",
+        "1999", str(YEAR), "single",
         "60000", "3000", "no",
         "n", "n", "X", "X",
     ])
@@ -190,7 +191,7 @@ def test_main_saves_negative_taxable_income_for_next_years_carryover_worksheet(m
     # worksheet needs the real figure (-5750). schedule_d.py checks form_1040_line_15 < 0, which can never happen
     # if the floored line 15 is what gets saved. Withheld 500 -> refund 500, all sent to the taxpayer.
     run_main(monkeypatch, [
-        "2025", "single",
+        str(YEAR), "single",
         "10000", "500", "no",
         "n", "n", "X", "X",
         "500", "0",
@@ -203,7 +204,7 @@ def test_main_with_interest_and_dividends_over_1500_each(monkeypatch):
     # Income: 60000 + 2000 + 1800 = 63800. Taxable income: 63800 - 15750 = 48050. Nothing withheld, so tax is owed
     # and there are no refund questions.
     run_main(monkeypatch, [
-        "2025", "single",
+        str(YEAR), "single",
         "60000", "0", "no",                                        # W-2
         "", "Chase", "2000", "0", "0", "0", "0", "yes",            # 1099-INT: box 1 = 2000
         "Capital One", "4452.32", "0", "0", "0", "0", "no",        # 1099-INT: box 1 = 4452.32
@@ -218,7 +219,7 @@ def test_main_with_interest_and_dividends_over_1500_each(monkeypatch):
 
 def test_main_with_short_term_sales_long_term_sales(monkeypatch):
     run_main(monkeypatch, [
-        "2025", "single",
+        str(YEAR), "single",
         "60000", "5000", "no",
         "n", "n",
         "A", "Fidelity", "5000 shares of AAPL", "06/10/2025", "12/31/2025", "5235.52", "2234.13", "0", "301.23", "0", "0", "yes", #short-term
@@ -236,7 +237,7 @@ def test_main_with_short_term_sales_long_term_sales(monkeypatch):
 
 def test_main_with_multiple_form_8949_forms(monkeypatch):
     run_main(monkeypatch, [
-        "2025", "single",
+        str(YEAR), "single",
         "60000", "5000", "no",
         "n", "n",
         "A", "Fidelity", "5000 shares of AAPL", "06/10/2025", "12/31/2025", "5235.52", "2234.13", "0", "0", "0", "0", "yes", #short-term
@@ -279,7 +280,7 @@ def test_main_with_multiple_form_8949_forms(monkeypatch):
 #Test form 8949 multiple short and long term codes where some codes have more than 11 entries so it requires continuation page
 def test_main_with_multiple_codes_forms(monkeypatch):
     run_main(monkeypatch, [
-        "2025", "single",
+        str(YEAR), "single",
         "60000", "5000", "no",
         "n", "n",
         "A B", "Fidelity", "5000 shares of AAPL", "06/10/2025", "12/31/2025", "0", "2234.13", "0", "0", "0", "0", "yes", #short-term
@@ -344,7 +345,7 @@ def test_main_with_scattered_losses_and_carryover_making_a_net_capital_loss(monk
     # Income: 60000 - 3000 = 57000. Taxable income: 57000 - 15750 = 41250.
     # Tax is about 4700 against 3000 withheld, so tax is owed and there are no refund questions.
     run_main(monkeypatch, [
-        "2025", "single",
+        str(YEAR), "single",
         "60000", "3000", "no",
         "n", "n",
         "A", "Fidelity", "100 shares of AAPL", "01/15/2025", "08/01/2025", "5000", "9000", "0", "0", "0", "0", "yes",  # short-term loss
@@ -387,7 +388,7 @@ def test_main_with_unrecaptured_1250_gain_reduced_by_carryover_and_short_term_lo
     #   l18 = 2500 - 1500 = 1000   -> Schedule D line 19, so line 20 is No (Schedule D Tax Worksheet).
     # Nothing withheld, so tax is owed and there are no refund questions.
     run_main(monkeypatch, [
-        "2025", "single",
+        str(YEAR), "single",
         "60000", "0", "no",
         "n",                                                                                   # no 1099-INT
         "", "Fidelity", "300", "200", "3000", "2500", "0", "0", "no",                          # 1099-DIV

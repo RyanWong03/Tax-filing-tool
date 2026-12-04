@@ -2,10 +2,13 @@ import json
 from types import SimpleNamespace
 import tax_context
 import federal.forms.f1040 as f1040
-from conftest import YEAR, TAX_YEAR
 import library
 import main
 import federal.forms.schedule_b
+import federal.tax_years.y_2025 as y_2025
+
+YEAR = 2025
+TAX_YEAR = y_2025
 
 # Made-up constants so the math is easy to check by hand and doesn't depend on any tax year.
 # 0% rate up to 100,000. 15% rate up to 400,000. 20% above that.

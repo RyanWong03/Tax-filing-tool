@@ -1,8 +1,11 @@
 import tax_context
 import federal.forms.schedule_d as schedule_d
 import json
-from conftest import YEAR, TAX_YEAR
 import library
+import federal.tax_years.y_2025 as y_2025
+
+YEAR = 2025
+TAX_YEAR = y_2025
 
 def read_saved(tmp_path, name):
     with open(tmp_path / f"{name}_{YEAR}.json") as f:
