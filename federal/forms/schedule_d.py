@@ -415,7 +415,6 @@ def is_filing_schedule_d(context):
 
     return has_short_term_sales or has_long_term_sales or has_cap_gain_distributions or has_capital_loss_carryover
 
-#TODO: Implement function that actually fill out the form(s). Fill out supplemental worksheets as well.
 def capital_loss_carryover_worksheet_fillout(context):
     form = form_fillout.Form(f"{library.FED_FORM_DIR}f_capital_loss_carryover_worksheet.pdf")
     capital_loss_carryover_worksheet = load_capital_loss_carryover_worksheet(context)

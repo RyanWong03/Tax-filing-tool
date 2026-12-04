@@ -324,6 +324,11 @@ def save_qualified_dividends_and_capital_gain_tax_worksheet(context, worksheet):
     
     with open(worksheet_file, "w") as f:
         json.dump(worksheet, f, indent=4)
+    
+def load_qualified_dividends_and_capital_gain_tax_worksheet(context):
+    path = os.path.join(library.get_data_dir(), f"qualified_dividends_and_capital_gain_tax_worksheet_{context.tax_year}.json")
+    with open(path, "r") as f:
+        return json.load(f)
 
 def save_current_year_return(context):
     tax_return = {
@@ -335,7 +340,6 @@ def save_current_year_return(context):
         "schedule_d_line_21": context.schedule_d.line_21,
     }
     library.save_tax_return(context.tax_year, tax_return)
-
 
 def print_summary(context):
     f = context.form_1040
@@ -359,3 +363,6 @@ def print_summary(context):
     print("\n=== RETURN SUMMARY ===")
     for label, value in rows:
         print(f"{label:<40} ${value:,}")
+
+def qualified_dividends_and_capital_gain_tax_worksheet_fillout(context):
+    form = form_fillout.Form(f"{library.FED_FORM_DIR}f_qualified_dividends_and_capital_gain_tax_worksheet.pdf")
