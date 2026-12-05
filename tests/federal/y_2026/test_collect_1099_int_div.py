@@ -1,6 +1,7 @@
 import tax_context
 import federal.forms.schedule_b as schedule_b
-from conftest import YEAR
+
+YEAR = 2026
 
 def type_answers(monkeypatch, answers):
     """Makes input() return these answers one at a time, in order."""

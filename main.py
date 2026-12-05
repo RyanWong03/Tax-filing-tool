@@ -4,6 +4,8 @@ import federal.forms.form_8949
 import federal.forms.schedule_b
 import tax_context
 import library
+import shutil
+import os
 
 def load_year(year):
     try:
@@ -23,7 +25,6 @@ def main():
         except ValueError:
             print("Invalid tax year. Please try again.")
 
-
     while True:
         filing_status = input("Enter your filing status (single/married_filing_jointly): ").strip().lower()
         if filing_status not in tax_year.STANDARD_DEDUCTION:
@@ -34,6 +35,9 @@ def main():
     context = tax_context.tax_context(year)
     context.filing_status = filing_status
     context.constants = tax_year
+
+    clear_output_dir(context)
+    
     w2_data = federal.forms.f1040.collect_w2()
 
     wages = w2_data["wages"]
@@ -81,7 +85,27 @@ def main():
 
     federal.forms.f1040.save_current_year_return(context)
     federal.forms.f1040.print_summary(context)
+    fill_out_forms(context)
 
+#Fills out all IRS (and eventually state) forms. Checks if it is necessary to file form before filling out PDF.
+#Arguments:
+#   context: The tax context object containing the current tax year and other relevant information.
+def fill_out_forms(context):
+    if federal.forms.schedule_b.is_filing_schedule_b(context):
+        federal.forms.schedule_b.schedule_b_fillout(context)
+
+    federal.forms.form_8949.form_8949_fillout(context)
+
+    if federal.forms.schedule_d.is_filing_schedule_d(context):
+        federal.forms.schedule_d.schedule_d_fillout(context)
+
+#Delete last run's output before filling anything, so each run starts from an empty folder
+def clear_output_dir(context):
+    base = f"{library.get_data_dir()}/{context.tax_year}"
+    for sub in ("federal", "supplementary"):
+        path = os.path.join(base, sub)
+        if os.path.exists(path):
+            shutil.rmtree(path)
 
 if __name__ == "__main__":
     main()

@@ -1,6 +1,9 @@
 import tax_context
 import federal.forms.schedule_b as schedule_b
-from conftest import YEAR, TAX_YEAR
+import federal.tax_years.y_2025 as y_2025
+
+YEAR = 2025
+TAX_YEAR = y_2025
 
 def test_aggregate_zero_interest_entries():
     context = tax_context.tax_context(YEAR)

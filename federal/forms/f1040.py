@@ -3,6 +3,7 @@ import federal.forms.schedule_b
 import federal.forms.schedule_d
 import os
 import json
+import form_fillout
 
 class form_1040_context:
     def __init__(self):
@@ -316,6 +317,7 @@ def compute_qualified_dividends_and_capital_gain_tax_worksheet(context):
     worksheet["line_25"] = library.irs_round(min(worksheet["line_23"], worksheet["line_24"]))
 
     save_qualified_dividends_and_capital_gain_tax_worksheet(context, worksheet)
+    qualified_dividends_and_capital_gain_tax_worksheet_fillout(context)
     return worksheet["line_25"]
 
 def save_qualified_dividends_and_capital_gain_tax_worksheet(context, worksheet):
@@ -324,6 +326,11 @@ def save_qualified_dividends_and_capital_gain_tax_worksheet(context, worksheet):
     
     with open(worksheet_file, "w") as f:
         json.dump(worksheet, f, indent=4)
+    
+def load_qualified_dividends_and_capital_gain_tax_worksheet(context):
+    path = os.path.join(library.get_data_dir(), f"qualified_dividends_and_capital_gain_tax_worksheet_{context.tax_year}.json")
+    with open(path, "r") as f:
+        return json.load(f)
 
 def save_current_year_return(context):
     tax_return = {
@@ -335,7 +342,6 @@ def save_current_year_return(context):
         "schedule_d_line_21": context.schedule_d.line_21,
     }
     library.save_tax_return(context.tax_year, tax_return)
-
 
 def print_summary(context):
     f = context.form_1040
@@ -359,3 +365,41 @@ def print_summary(context):
     print("\n=== RETURN SUMMARY ===")
     for label, value in rows:
         print(f"{label:<40} ${value:,}")
+
+def qualified_dividends_and_capital_gain_tax_worksheet_fillout(context):
+    form = form_fillout.Form(f"{library.FED_FORM_DIR}f_qualified_dividends_and_capital_gain_tax_worksheet.pdf")
+    qualified_dividends_and_capital_gain_tax_worksheet = load_qualified_dividends_and_capital_gain_tax_worksheet(context)
+
+    form.put(1, qualified_dividends_and_capital_gain_tax_worksheet["line_1"])
+    form.put(2, qualified_dividends_and_capital_gain_tax_worksheet["line_2"])
+    form.put(3, qualified_dividends_and_capital_gain_tax_worksheet["line_3"][1])
+
+    if qualified_dividends_and_capital_gain_tax_worksheet["line_3"][0] is True:
+        form.put(4, True)
+    else:
+        form.put(6, True)
+
+    form.put(7, library.pdf_amount(qualified_dividends_and_capital_gain_tax_worksheet["line_4"]))
+    form.put(8, qualified_dividends_and_capital_gain_tax_worksheet["line_5"])
+    form.put(10, qualified_dividends_and_capital_gain_tax_worksheet["line_6"])
+    form.put(11, qualified_dividends_and_capital_gain_tax_worksheet["line_7"])
+    form.put(12, qualified_dividends_and_capital_gain_tax_worksheet["line_8"])
+    form.put(13, qualified_dividends_and_capital_gain_tax_worksheet["line_9"])
+    form.put(14, qualified_dividends_and_capital_gain_tax_worksheet["line_10"])
+    form.put(15, qualified_dividends_and_capital_gain_tax_worksheet["line_11"])
+    form.put(16, qualified_dividends_and_capital_gain_tax_worksheet["line_12"])
+    form.put(20, qualified_dividends_and_capital_gain_tax_worksheet["line_13"])
+    form.put(22, qualified_dividends_and_capital_gain_tax_worksheet["line_14"])
+    form.put(24, qualified_dividends_and_capital_gain_tax_worksheet["line_15"])
+    form.put(25, qualified_dividends_and_capital_gain_tax_worksheet["line_16"])
+    form.put(26, qualified_dividends_and_capital_gain_tax_worksheet["line_17"])
+    form.put(27, qualified_dividends_and_capital_gain_tax_worksheet["line_18"])
+    form.put(28, qualified_dividends_and_capital_gain_tax_worksheet["line_19"])
+    form.put(29, qualified_dividends_and_capital_gain_tax_worksheet["line_20"])
+    form.put(30, qualified_dividends_and_capital_gain_tax_worksheet["line_21"])
+    form.put(31, qualified_dividends_and_capital_gain_tax_worksheet["line_22"])
+    form.put(32, qualified_dividends_and_capital_gain_tax_worksheet["line_23"])
+    form.put(33, qualified_dividends_and_capital_gain_tax_worksheet["line_24"])
+    form.put(34, qualified_dividends_and_capital_gain_tax_worksheet["line_25"])
+
+    form.save(f"{library.get_data_dir()}/{context.tax_year}/supplementary/federal/f_qualified_dividends_and_capital_gain_tax_worksheet.pdf")

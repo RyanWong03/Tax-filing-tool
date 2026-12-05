@@ -1,3 +1,15 @@
+import math
+import library
+import form_fillout
+from itertools import zip_longest
+import os
+
+ENTRIES_PER_FORM = 11
+
+# Field numbers on f8949.pdf for each part of the form
+SHORT_TERM_PART = {"checkboxes": {"A": 3, "B": 4, "C": 5}, "first_row": 9, "totals": 97}
+LONG_TERM_PART = {"checkboxes": {"D": 104, "E": 105, "F": 106}, "first_row": 110, "totals": 198}
+
 class form_8949_context:
     def __init__(self):
         self.short_term_entries = {
@@ -35,19 +47,18 @@ def collect_1099_b_short_term(context):
                 description = input("Enter the description of the property (e.g., '100 shares of XYZ Corp'): ")
                 date_acquired = input("Enter the date acquired (MM/DD/YYYY): ")
                 date_sold = input("Enter the date sold (MM/DD/YYYY): ")
-                proceeds = float(input("Enter the proceeds from the sale: "))
-                cost_basis = float(input("Enter the cost basis of the property: "))
+                proceeds = library.irs_round(float(input("Enter the proceeds from the sale: ")))
+                cost_basis = library.irs_round(float(input("Enter the cost basis of the property: ")))
                 accrued_market_discount = float(input("Enter any accrued market discount (enter 0 if none): "))
-                wash_sale_loss = float(input("Enter any wash sale loss (enter 0 if none): "))
-                federal_tax_withheld = float(input("Enter any federal tax withheld (enter 0 if none): "))
-                state_tax_withheld = float(input("Enter any state tax withheld (enter 0 if none): "))
+                wash_sale_loss = library.irs_round(float(input("Enter any wash sale loss (enter 0 if none): ")))
+                federal_tax_withheld = library.irs_round(float(input("Enter any federal tax withheld (enter 0 if none): ")))
+                state_tax_withheld = library.irs_round(float(input("Enter any state tax withheld (enter 0 if none): ")))
                 adjustment_code = None #Really the only code we'll have is 'W' for wash sale
 
                 if wash_sale_loss > 0:
                     adjustment_code = 'W'
                 
-                #Round to 2 decimal places to avoid floating point issues.
-                gain = round(proceeds - cost_basis + wash_sale_loss, 2)
+                gain = proceeds - cost_basis + wash_sale_loss
 
                 context.form_8949.short_term_entries[code.strip().capitalize()].append({
                     "description": description,
@@ -107,19 +118,18 @@ def collect_1099_b_long_term(context):
                 description = input("Enter the description of the property (e.g., '100 shares of XYZ Corp'): ")
                 date_acquired = input("Enter the date acquired (MM/DD/YYYY): ")
                 date_sold = input("Enter the date sold (MM/DD/YYYY): ")
-                proceeds = float(input("Enter the proceeds from the sale: "))
-                cost_basis = float(input("Enter the cost basis of the property: "))
+                proceeds = library.irs_round(float(input("Enter the proceeds from the sale: ")))
+                cost_basis = library.irs_round(float(input("Enter the cost basis of the property: ")))
                 accrued_market_discount = float(input("Enter any accrued market discount (enter 0 if none): "))
-                wash_sale_loss = float(input("Enter any wash sale loss (enter 0 if none): "))
-                federal_tax_withheld = float(input("Enter any federal tax withheld (enter 0 if none): "))
-                state_tax_withheld = float(input("Enter any state tax withheld (enter 0 if none): "))
+                wash_sale_loss = library.irs_round(float(input("Enter any wash sale loss (enter 0 if none): ")))
+                federal_tax_withheld = library.irs_round(float(input("Enter any federal tax withheld (enter 0 if none): ")))
+                state_tax_withheld = library.irs_round(float(input("Enter any state tax withheld (enter 0 if none): ")))
                 adjustment_code = None #Really the only code we'll have is 'W' for wash sale
 
                 if wash_sale_loss > 0:
                     adjustment_code = 'W'
                 
-                #Round to 2 decimal places to avoid floating point issues.
-                gain = round(proceeds - cost_basis + wash_sale_loss, 2)
+                gain = proceeds - cost_basis + wash_sale_loss
 
                 context.form_8949.long_term_entries[code.strip().capitalize()].append({
                     "description": description,
@@ -156,4 +166,65 @@ def collect_1099_b_long_term(context):
             except ValueError:
                 print("Invalid input. Please enter a numeric value.")
 
-#TODO: Implement function that actually fill out the form(s).
+def page_path(context, i, x):
+    return f"{library.get_data_dir()}/{context.tax_year}/federal/form_8949_{i}_{x}.pdf"
+
+def fill_part(context, entries, code, x, part, i):
+    """Fills one page (up to 11 rows) of Part I or Part II. Short-term and long-term
+    for the same i/x share one physical sheet, so reuse the page if it already exists."""
+    path = page_path(context, i, x)
+    source = path if os.path.exists(path) else f"{library.FED_FORM_DIR}f8949.pdf"
+    form = form_fillout.Form(source)
+
+    form.put(part["checkboxes"][code], True)
+
+    proceeds_sum = 0
+    cost_basis_sum = 0
+    adjustments_sum = 0
+    gain_sum = 0
+
+    field = part["first_row"]
+    start = x * ENTRIES_PER_FORM
+    end = min(len(entries), start + ENTRIES_PER_FORM)
+    for entry in entries[start:end]:
+        form.put(field, entry["description"])
+        form.put(field + 1, entry["date_acquired"])
+        form.put(field + 2, entry["date_sold"])
+        form.put(field + 3, entry["proceeds"])
+        form.put(field + 4, entry["cost_basis"])
+        if entry["adjustments"] != 0:
+            form.put(field + 5, entry["adjustment_code"])
+            form.put(field + 6, entry["adjustments"])
+        form.put(field + 7, library.pdf_amount(entry["gain"]))
+
+        proceeds_sum += entry["proceeds"]
+        cost_basis_sum += entry["cost_basis"]
+        adjustments_sum += entry["adjustments"]
+        gain_sum += entry["gain"]
+        field += 8
+
+    totals = part["totals"]
+    form.put(totals, proceeds_sum)
+    form.put(totals + 1, cost_basis_sum)
+    if adjustments_sum != 0:
+        form.put(totals + 3, adjustments_sum)   # field totals+2 is skipped (code column)
+    form.put(totals + 4, library.pdf_amount(gain_sum))
+
+    form.save(path)
+
+def form_8949_fillout(context):
+    short = context.form_8949.short_term_entries
+    long = context.form_8949.long_term_entries
+
+    present_short = [k for k, v in short.items() if v]
+    present_long = [k for k, v in long.items() if v]
+
+    # i = which code pair (A with D, B with E, ...). x = which continuation page for that code.
+    for i, (short_code, long_code) in enumerate(zip_longest(present_short, present_long)):
+        if short_code is not None:
+            for x in range(math.ceil(len(short[short_code]) / ENTRIES_PER_FORM)):
+                fill_part(context, short[short_code], short_code, x, SHORT_TERM_PART, i)
+
+        if long_code is not None:
+            for x in range(math.ceil(len(long[long_code]) / ENTRIES_PER_FORM)):
+                fill_part(context, long[long_code], long_code, x, LONG_TERM_PART, i)

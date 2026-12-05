@@ -1,0 +1,430 @@
+import tax_context
+import federal.forms.schedule_b as schedule_b
+import federal.forms.form_8949 as form_8949
+import federal.forms.schedule_d as schedule_d
+import main
+import library
+import os
+import glob
+import json
+
+YEAR = 2025
+
+# These tests run the whole path: typed answers -> stored entries -> Schedule B and D totals.
+# They catch a mismatch between what the entry code stores and what the math code reads.
+
+def read_worksheet(name):
+    with open(os.path.join(library.get_data_dir(), f"{name}_{YEAR}.json")) as f:
+        return json.load(f)
+
+def form_8949_pages():
+    """Names of the Form 8949 pages that were written to the (temp) data directory."""
+    pattern = f"{library.get_data_dir()}/{YEAR}/federal/form_8949_*.pdf"
+    return sorted(os.path.basename(p) for p in glob.glob(pattern))
+
+def type_answers(monkeypatch, answers):
+    """Makes input() return these answers one at a time, in order."""
+    remaining = iter(answers)
+    monkeypatch.setattr("builtins.input", lambda prompt="": next(remaining))
+
+ZERO_PRIOR = {"form_1040_line_15": 0, "schedule_d_line_7": 0, "schedule_d_line_15": 0,
+              "schedule_d_line_16": 0, "schedule_d_line_21": 0}
+
+def test_typed_interest_and_dividends_reach_the_schedule_b_totals(monkeypatch):
+    context = tax_context.tax_context(YEAR)
+    type_answers(monkeypatch, [
+        "",   "Chase", "1000.60", "0", "300", "0", "0", "no",          # 1099-INT
+        "",   "Fidelity", "400", "250", "100", "50", "0", "0", "no",   # 1099-DIV
+    ])
+
+    schedule_b.collect_1099_int(context)
+    schedule_b.collect_1099_div(context)
+    schedule_b.aggregate_schedule_b(context)
+
+    assert context.schedule_b.taxable_interest == 1301      # 1000.60 + 300 = 1300.60
+    assert context.schedule_b.interest_on_savings_bonds == 300
+    assert context.schedule_b.ordinary_dividends == 400
+    assert context.schedule_b.qualified_dividends == 250
+    assert context.schedule_b.cap_gain_distributions == 100
+    assert context.schedule_b.unrecaptured_sec_1250_gain == 50
+
+def test_typed_sales_reach_schedule_d(monkeypatch):
+    # Short-term sale with a 1000 gain, long-term sale with a 3000 gain, 200 of capital gain distributions.
+    context = tax_context.tax_context(YEAR)
+    type_answers(monkeypatch, [
+        "A", "Fidelity", "AAPL", "01/01/2025", "06/01/2025", "3000", "2000", "0", "0", "0", "0", "no",
+        "D", "Fidelity", "MSFT", "01/01/2023", "06/01/2025", "8000", "5000", "0", "0", "0", "0", "no",
+        "",  "Fidelity", "0", "0", "200", "0", "0", "0", "no",
+    ])
+
+    form_8949.collect_1099_b_short_term(context)
+    form_8949.collect_1099_b_long_term(context)
+    schedule_b.collect_1099_div(context)
+    schedule_b.aggregate_schedule_b(context)
+    schedule_d.aggregate_schedule_d(context, ZERO_PRIOR)
+
+    assert context.schedule_d.net_short_term_gain_loss == 1000
+    assert context.schedule_d.capital_gain_distributions == 200
+    assert context.schedule_d.net_long_term_gain_loss == 3200     # 3000 + 200
+    assert context.schedule_d.line_16 == 4200
+    assert context.form_1040.line_7a == 4200
+    assert context.schedule_d.line_20 is True
+
+def test_typed_box_2b_reaches_the_1250_worksheet(monkeypatch):
+    # A 5000 long-term gain, and a 1099-DIV with 500 in box 2b (unrecaptured section 1250 gain).
+    context = tax_context.tax_context(YEAR)
+    type_answers(monkeypatch, [
+        "D", "Fidelity", "VNQ", "01/01/2023", "06/01/2025", "8000", "3000", "0", "0", "0", "0", "no",
+        "",  "Fidelity", "0", "0", "0", "500", "0", "0", "no",
+    ])
+
+    form_8949.collect_1099_b_long_term(context)
+    schedule_b.collect_1099_div(context)
+    schedule_b.aggregate_schedule_b(context)
+
+    schedule_d.aggregate_schedule_d(context, ZERO_PRIOR)
+
+    assert context.schedule_d.line_17 is True
+    assert context.schedule_d.unrecaptured_section_1250_gain == 500
+    assert context.schedule_d.line_20 is False
+
+def test_typed_accrued_market_discount_reaches_schedule_b_interest(monkeypatch):
+    context = tax_context.tax_context(YEAR)
+    type_answers(monkeypatch, [
+        "A", "Fidelity", "BOND", "01/01/2025", "06/01/2025", "3000", "2000", "125.50", "0", "0", "0", "no",
+    ])
+
+    form_8949.collect_1099_b_short_term(context)
+    schedule_b.aggregate_schedule_b(context)
+
+    assert context.schedule_b.taxable_interest == 126      # 125.50 rounds to 126
+
+# ======================= Whole program: main.main() from typed answers =======================
+def run_main(monkeypatch, answers, prior=ZERO_PRIOR):
+    library.save_tax_return(YEAR - 1, prior)
+    type_answers(monkeypatch, answers)
+    main.main()
+
+
+def saved_return():
+    return library.load_prior_year_return(YEAR + 1)    # reads tax_return_<YEAR>.json
+
+
+def test_main_wages_only_refund_all_sent_to_taxpayer(monkeypatch):
+    # 60000 wages, 6000 withheld. Tax 5075, refund 925. All of it sent to the taxpayer.
+    run_main(monkeypatch, [
+        str(YEAR), "single",
+        "60000", "6000", "no",     # W-2
+        "n", "n",                  # no 1099-INT, no 1099-DIV
+        "X", "X",                  # no short-term, no long-term sales
+        "925", "0",                # refund sent to taxpayer, applied to next year's estimated tax
+    ])
+
+    saved = saved_return()
+    assert saved["form_1040_line_15"] == 44250
+    assert saved["schedule_d_line_7"] == 0
+    assert saved["schedule_d_line_15"] == 0
+    assert saved["schedule_d_line_16"] == 0
+    assert saved["schedule_d_line_21"] == 0
+
+
+def test_main_refund_split_after_a_wrong_first_attempt(monkeypatch, capsys):
+    # First pair adds to 1025, not 925, so the program asks again. Second pair is 625 + 300 = 925.
+    run_main(monkeypatch, [
+        str(YEAR), "single",
+        "60000", "6000", "no",
+        "n", "n", "X", "X",
+        "925", "100",
+        "625", "300",
+    ])
+
+    assert "must add up to $925" in capsys.readouterr().out
+
+
+def test_main_amount_owed_asks_no_refund_questions(monkeypatch):
+    # 60000 wages, 3000 withheld. Tax 5075, owes 2075. There are no refund prompts, so no extra answers are given.
+    # If the program asked anything more, type_answers would run out and raise StopIteration.
+    run_main(monkeypatch, [
+        str(YEAR), "single",
+        "60000", "3000", "no",
+        "n", "n", "X", "X",
+    ])
+
+    assert saved_return()["form_1040_line_15"] == 44250
+
+
+def test_main_with_interest_dividends_and_a_sale_reaches_the_form(monkeypatch):
+    # Wages 60000 (5000 withheld), interest 1000 (20 withheld), dividends 500 of which 300 qualified (10 withheld),
+    # one long-term sale with a 5000 gain.
+    # Income 66500, taxable 50750. Qualified Dividends worksheet gives tax 5579 (the tax table would be 6085).
+    # Paid in: 5000 + 20 + 10 = 5030. Owes 549 -> no refund questions.
+    run_main(monkeypatch, [
+        str(YEAR), "single",
+        "60000", "5000", "no",
+        "",  "Chase", "1000", "0", "0", "20", "0", "no",                          # 1099-INT
+        "",  "Fidelity", "500", "300", "0", "0", "10", "0", "no",                 # 1099-DIV
+        "X",                                                                      # no short-term
+        "D", "Fidelity", "MSFT", "01/01/2023", "06/01/2025", "8000", "3000", "0", "0", "0", "0", "no",
+    ])
+
+    saved = saved_return()
+    assert saved["form_1040_line_15"] == 50750
+    assert saved["schedule_d_line_7"] == 0
+    assert saved["schedule_d_line_15"] == 5000
+    assert saved["schedule_d_line_16"] == 5000
+    assert saved["schedule_d_line_21"] == 0
+    assert form_8949_pages() == ["form_8949_0_0.pdf"]
+
+
+def test_main_unsupported_year_asks_again(monkeypatch):
+    run_main(monkeypatch, [
+        "1999", str(YEAR), "single",
+        "60000", "3000", "no",
+        "n", "n", "X", "X",
+    ])
+
+    assert saved_return()["form_1040_line_15"] == 44250
+
+
+def test_main_saves_negative_taxable_income_for_next_years_carryover_worksheet(monkeypatch):
+    # 10000 wages is 5750 less than the standard deduction. The form shows 0 on line 15, but next year's carryover
+    # worksheet needs the real figure (-5750). schedule_d.py checks form_1040_line_15 < 0, which can never happen
+    # if the floored line 15 is what gets saved. Withheld 500 -> refund 500, all sent to the taxpayer.
+    run_main(monkeypatch, [
+        str(YEAR), "single",
+        "10000", "500", "no",
+        "n", "n", "X", "X",
+        "500", "0",
+    ])
+
+    assert saved_return()["form_1040_line_15"] == -5750
+
+def test_main_with_interest_and_dividends_over_1500_each(monkeypatch):
+    # Interest 2000 and ordinary dividends 1800 are both over 1500, so Schedule B is filed along with the 1040.
+    # Income: 60000 + 2000 + 1800 = 63800. Taxable income: 63800 - 15750 = 48050. Nothing withheld, so tax is owed
+    # and there are no refund questions.
+    run_main(monkeypatch, [
+        str(YEAR), "single",
+        "60000", "0", "no",                                        # W-2
+        "", "Chase", "2000", "0", "0", "0", "0", "yes",            # 1099-INT: box 1 = 2000
+        "Capital One", "4452.32", "0", "0", "0", "0", "no",        # 1099-INT: box 1 = 4452.32
+        "", "Fidelity", "1800", "0", "0", "0", "0", "0", "yes",    # 1099-DIV: box 1a = 1800
+        "Vanguard", "15000", "0", "0", "0", "0", "0", "no",        # 1099-DIV: box 1a = 15000
+        "X", "X",                                                  # no sales
+    ])
+
+    saved = saved_return()
+    assert saved["form_1040_line_15"] == 67502
+    assert saved["schedule_d_line_16"] == 0
+
+def test_main_with_short_term_sales_long_term_sales(monkeypatch):
+    run_main(monkeypatch, [
+        str(YEAR), "single",
+        "60000", "5000", "no",
+        "n", "n",
+        "A", "Fidelity", "5000 shares of AAPL", "06/10/2025", "12/31/2025", "5235.52", "2234.13", "0", "301.23", "0", "0", "yes", #short-term
+        "Fidelity", "300 shares of GOOGL", "11/01/2025", "11/30/2025", "15000", "14523.54", "0", "0", "0", "0", "no",
+        "D", "Fidelity", "5000 shares of MSFT", "01/01/2023", "06/01/2025", "8000", "3000", "0", "0", "0", "0", "yes", #Long-term
+        "Vanguard", "20000 shares of VOO", "04/05/2022", "10/23/2025", "53233.52", "23000.33", "0", "2000", "0", "0", "no"
+    ])
+
+    saved = saved_return()
+    assert saved["form_1040_line_15"] == 85263
+    assert saved["schedule_d_line_7"] == 3779
+    assert saved["schedule_d_line_15"] == 37234
+    assert saved["schedule_d_line_16"] == 41013
+    assert saved["schedule_d_line_21"] == 0
+
+def test_main_with_multiple_form_8949_forms(monkeypatch):
+    run_main(monkeypatch, [
+        str(YEAR), "single",
+        "60000", "5000", "no",
+        "n", "n",
+        "A", "Fidelity", "5000 shares of AAPL", "06/10/2025", "12/31/2025", "5235.52", "2234.13", "0", "0", "0", "0", "yes", #short-term
+        "Fidelity", "300 shares of GOOGL", "11/01/2025", "11/30/2025", "15000", "14523.54", "0", "0", "0", "0", "yes",
+        "Fidelity", "300 shares of GOOGL", "11/01/2025", "11/30/2025", "15000", "14523.54", "0", "0", "0", "0", "yes",
+        "Fidelity", "300 shares of GOOGL", "11/01/2025", "11/30/2025", "15000", "14523.54", "0", "0", "0", "0", "yes",
+        "Fidelity", "300 shares of GOOGL", "11/01/2025", "11/30/2025", "15000", "14523.54", "0", "0", "0", "0", "yes",
+        "Fidelity", "300 shares of GOOGL", "11/01/2025", "11/30/2025", "15000", "14523.54", "0", "0", "0", "0", "yes",
+        "Fidelity", "300 shares of GOOGL", "11/01/2025", "11/30/2025", "15000", "14523.54", "0", "0", "0", "0", "yes",
+        "Fidelity", "300 shares of GOOGL", "11/01/2025", "11/30/2025", "15000", "14523.54", "0", "0", "0", "0", "yes",
+        "Fidelity", "300 shares of GOOGL", "11/01/2025", "11/30/2025", "15000", "14523.54", "0", "0", "0", "0", "yes",
+        "Fidelity", "300 shares of GOOGL", "11/01/2025", "11/30/2025", "15000", "14523.54", "0", "0", "0", "0", "yes",
+        "Fidelity", "300 shares of GOOGL", "11/01/2025", "11/30/2025", "15000", "14523.54", "0", "0", "0", "0", "yes",
+        "Fidelity", "300 shares of GOOGL", "11/01/2025", "11/30/2025", "15000", "14523.54", "0", "0", "0", "0", "yes",
+        "Fidelity", "300 shares of GOOGL", "11/01/2025", "11/30/2025", "15000", "14523.54", "0", "0", "0", "0", "no",
+        "D", "Fidelity", "5000 shares of MSFT", "01/01/2023", "06/01/2025", "8000", "3000", "0", "0", "0", "0", "yes", #Long-term
+        "Vanguard", "20000 shares of VOO", "04/05/2022", "10/23/2025", "53233.52", "23000.33", "0", "0", "0", "0", "yes",
+        "Vanguard", "20000 shares of VOO", "04/05/2022", "10/23/2025", "53233.52", "23000.33", "0", "0", "0", "0", "yes",
+        "Vanguard", "20000 shares of VOO", "04/05/2022", "10/23/2025", "53233.52", "23000.33", "0", "0", "0", "0", "yes",
+        "Vanguard", "20000 shares of VOO", "04/05/2022", "10/23/2025", "53233.52", "23000.33", "0", "0", "0", "0", "yes",
+        "Vanguard", "20000 shares of VOO", "04/05/2022", "10/23/2025", "53233.52", "23000.33", "0", "0", "0", "0", "yes",
+        "Vanguard", "20000 shares of VOO", "04/05/2022", "10/23/2025", "53233.52", "23000.33", "0", "0", "0", "0", "yes",
+        "Vanguard", "20000 shares of VOO", "04/05/2022", "10/23/2025", "53233.52", "23000.33", "0", "0", "0", "0", "yes",
+        "Vanguard", "20000 shares of VOO", "04/05/2022", "10/23/2025", "53233.52", "23000.33", "0", "0", "0", "0", "yes",
+        "Vanguard", "20000 shares of VOO", "04/05/2022", "10/23/2025", "53233.52", "23000.33", "0", "0", "0", "0", "yes",
+        "Vanguard", "20000 shares of VOO", "04/05/2022", "10/23/2025", "53233.52", "23000.33", "0", "0", "0", "0", "yes",
+        "Vanguard", "20000 shares of VOO", "04/05/2022", "10/23/2025", "53233.52", "23000.33", "0", "0", "0", "0", "yes",
+        "Vanguard", "20000 shares of VOO", "04/05/2022", "10/23/2025", "53233.52", "23000.33", "0", "0", "0", "0", "yes",
+        "Vanguard", "20000 shares of VOO", "04/05/2022", "10/23/2025", "53233.52", "23000.33", "0", "0", "0", "0", "no"
+    ])
+
+    saved = saved_return()
+    assert saved["form_1040_line_15"] == 451006
+    assert saved["schedule_d_line_7"] == 8714
+    assert saved["schedule_d_line_15"] == 398042
+    assert saved["schedule_d_line_16"] == 406756
+    assert saved["schedule_d_line_21"] == 0
+    assert form_8949_pages() == ["form_8949_0_0.pdf", "form_8949_0_1.pdf"]
+
+#Test form 8949 multiple short and long term codes where some codes have more than 11 entries so it requires continuation page
+def test_main_with_multiple_codes_forms(monkeypatch):
+    run_main(monkeypatch, [
+        str(YEAR), "single",
+        "60000", "5000", "no",
+        "n", "n",
+        "A B", "Fidelity", "5000 shares of AAPL", "06/10/2025", "12/31/2025", "0", "2234.13", "0", "0", "0", "0", "yes", #short-term
+        "Fidelity", "300 shares of GOOGL", "11/01/2025", "11/30/2025", "15000", "14523.54", "0", "0", "0", "0", "yes",
+        "Fidelity", "300 shares of GOOGL", "11/01/2025", "11/30/2025", "15000", "14523.54", "0", "0", "0", "0", "yes",
+        "Fidelity", "300 shares of GOOGL", "11/01/2025", "11/30/2025", "15000", "14523.54", "0", "0", "0", "0", "yes",
+        "Fidelity", "300 shares of GOOGL", "11/01/2025", "11/30/2025", "15000", "14523.54", "0", "0", "0", "0", "yes",
+        "Fidelity", "300 shares of GOOGL", "11/01/2025", "11/30/2025", "15000", "14523.54", "0", "0", "0", "0", "yes",
+        "Fidelity", "300 shares of GOOGL", "11/01/2025", "11/30/2025", "15000", "14523.54", "0", "0", "0", "0", "yes",
+        "Fidelity", "300 shares of GOOGL", "11/01/2025", "11/30/2025", "15000", "14523.54", "0", "0", "0", "0", "yes",
+        "Fidelity", "300 shares of GOOGL", "11/01/2025", "11/30/2025", "15000", "14523.54", "0", "0", "0", "0", "yes",
+        "Fidelity", "300 shares of GOOGL", "11/01/2025", "11/30/2025", "15000", "14523.54", "0", "0", "0", "0", "yes",
+        "Fidelity", "300 shares of GOOGL", "11/01/2025", "11/30/2025", "15000", "14523.54", "0", "0", "0", "0", "yes",
+        "Fidelity", "300 shares of GOOGL", "11/01/2025", "11/30/2025", "15000", "14523.54", "0", "0", "0", "0", "yes",
+        "Fidelity", "300 shares of GOOGL", "11/01/2025", "11/30/2025", "15000", "14523.54", "0", "0", "0", "0", "no",
+        "Fidelity", "300 shares of GOOGL", "11/01/2025", "11/30/2025", "15000", "14523.54", "0", "0", "0", "0", "yes",
+        "Fidelity", "300 shares of GOOGL", "11/01/2025", "11/30/2025", "15000", "14523.54", "0", "0", "0", "0", "yes",
+        "Fidelity", "300 shares of GOOGL", "11/01/2025", "11/30/2025", "15000", "14523.54", "0", "0", "0", "0", "yes",
+        "Fidelity", "300 shares of GOOGL", "11/01/2025", "11/30/2025", "15000", "14523.54", "0", "0", "0", "0", "no",
+        "D E F", "Fidelity", "5000 shares of MSFT", "01/01/2023", "06/01/2025", "8000", "3000", "0", "0", "0", "0", "yes", #Long-term
+        "Vanguard", "20000 shares of VOO", "04/05/2022", "10/23/2025", "53233.52", "23000.33", "0", "0", "0", "0", "yes",
+        "Vanguard", "20000 shares of VOO", "04/05/2022", "10/23/2025", "53233.52", "23000.33", "0", "0", "0", "0", "no",
+        "Vanguard", "20000 shares of VOO", "04/05/2022", "10/23/2025", "53233.52", "23000.33", "0", "0", "0", "0", "yes",
+        "Vanguard", "20000 shares of VOO", "04/05/2022", "10/23/2025", "53233.52", "23000.33", "0", "0", "0", "0", "yes",
+        "Vanguard", "20000 shares of VOO", "04/05/2022", "10/23/2025", "53233.52", "23000.33", "0", "0", "0", "0", "yes",
+        "Vanguard", "20000 shares of VOO", "04/05/2022", "10/23/2025", "53233.52", "23000.33", "0", "0", "0", "0", "yes",
+        "Vanguard", "20000 shares of VOO", "04/05/2022", "10/23/2025", "53233.52", "23000.33", "0", "0", "0", "0", "yes",
+        "Vanguard", "20000 shares of VOO", "04/05/2022", "10/23/2025", "53233.52", "23000.33", "0", "0", "0", "0", "yes",
+        "Vanguard", "20000 shares of VOO", "04/05/2022", "10/23/2025", "53233.52", "23000.33", "0", "0", "0", "0", "yes",
+        "Vanguard", "20000 shares of VOO", "04/05/2022", "10/23/2025", "53233.52", "23000.33", "0", "0", "0", "0", "yes",
+        "Vanguard", "20000 shares of VOO", "04/05/2022", "10/23/2025", "53233.52", "23000.33", "0", "0", "0", "0", "yes",
+        "Vanguard", "20000 shares of VOO", "04/05/2022", "10/23/2025", "53233.52", "23000.33", "0", "0", "0", "0", "yes",
+        "Vanguard", "20000 shares of VOO", "04/05/2022", "10/23/2025", "53233.52", "23000.33", "0", "0", "0", "0", "yes",
+        "Vanguard", "20000 shares of VOO", "04/05/2022", "10/23/2025", "53233.52", "23000.33", "0", "0", "0", "0", "yes",
+        "Vanguard", "20000 shares of VOO", "04/05/2022", "10/23/2025", "53233.52", "23000.33", "0", "0", "0", "0", "no",
+        "Vanguard", "20000 shares of VOO", "04/05/2022", "10/23/2025", "53233.52", "23000.33", "0", "0", "0", "0", "yes",
+        "Vanguard", "20000 shares of VOO", "04/05/2022", "10/23/2025", "53233.52", "23000.33", "0", "0", "0", "0", "yes",
+        "Vanguard", "20000 shares of VOO", "04/05/2022", "10/23/2025", "53233.52", "23000.33", "0", "0", "0", "0", "yes",
+        "Vanguard", "20000 shares of VOO", "04/05/2022", "10/23/2025", "53233.52", "23000.33", "0", "0", "0", "0", "yes",
+        "Vanguard", "20000 shares of VOO", "04/05/2022", "10/23/2025", "53233.52", "23000.33", "0", "0", "0", "0", "no",
+    ])
+
+    saved = saved_return()
+    assert saved["form_1040_line_15"] == 659312
+    assert saved["schedule_d_line_7"] == 5382
+    assert saved["schedule_d_line_15"] == 609680
+    assert saved["schedule_d_line_16"] == 615062
+    assert saved["schedule_d_line_21"] == 0
+    assert form_8949_pages() == ["form_8949_0_0.pdf", "form_8949_0_1.pdf", "form_8949_1_0.pdf", "form_8949_1_1.pdf", "form_8949_2_0.pdf"]
+
+def test_main_with_scattered_losses_and_carryover_making_a_net_capital_loss(monkeypatch):
+    # Last year: taxable income 50000, ST loss 5000, LT loss 6000, total 11000, only 3000 deducted.
+    # Same prior year as test_carryover_worksheet_short_and_long_term_losses in test_schedule_d.py.
+    # Carryover worksheet by hand: l4=3000, l5=5000, l7=3000, l8=2000 (short-term carryover);
+    #                              l9=6000, l11=0, l13=6000 (long-term carryover).
+    prior = {"form_1040_line_15": 50000, "schedule_d_line_7": -5000, "schedule_d_line_15": -6000,
+             "schedule_d_line_16": -11000, "schedule_d_line_21": -3000}
+
+    # This year's sales: short-term AAPL -4000, NVDA +500, TSLA -500 = -4000; line 7 = -4000 - 2000 = -6000.
+    #                    long-term  MSFT -6000, VOO +1000 = -5000;     line 15 = -5000 - 6000 = -11000.
+    # Line 16 = -17000. The deduction is limited to 3000, so line 21 = -3000 and Form 1040 line 7a = -3000.
+    # Income: 60000 - 3000 = 57000. Taxable income: 57000 - 15750 = 41250.
+    # Tax is about 4700 against 3000 withheld, so tax is owed and there are no refund questions.
+    run_main(monkeypatch, [
+        str(YEAR), "single",
+        "60000", "3000", "no",
+        "n", "n",
+        "A", "Fidelity", "100 shares of AAPL", "01/15/2025", "08/01/2025", "5000", "9000", "0", "0", "0", "0", "yes",  # short-term loss
+        "Fidelity", "50 shares of NVDA", "02/01/2025", "09/01/2025", "3200", "2700", "0", "0", "0", "0", "yes",         # short-term gain
+        "Schwab", "20 shares of TSLA", "03/01/2025", "10/01/2025", "1800", "2300", "0", "0", "0", "0", "no",            # short-term loss
+        "D", "Fidelity", "5000 shares of MSFT", "01/01/2023", "06/01/2025", "4000", "10000", "0", "0", "0", "0", "yes", # long-term loss
+        "Vanguard", "20 shares of VOO", "04/05/2022", "10/23/2025", "12000", "11000", "0", "0", "0", "0", "no",         # long-term gain
+    ], prior)
+
+    saved = saved_return()
+    assert saved["form_1040_line_15"] == 41250
+    assert saved["schedule_d_line_7"] == -6000     # -4000 sales, -2000 short-term carryover
+    assert saved["schedule_d_line_15"] == -11000   # -5000 sales, -6000 long-term carryover
+    assert saved["schedule_d_line_16"] == -17000
+    assert saved["schedule_d_line_21"] == -3000
+    assert form_8949_pages() == ["form_8949_0_0.pdf"]
+
+    worksheet_path = os.path.join(library.get_data_dir(), f"capital_loss_carryover_worksheet_{YEAR}.json")
+    with open(worksheet_path) as f:
+        worksheet = json.load(f)
+    assert worksheet["line_8"] == 2000      # short-term carryover (Schedule D line 6)
+    assert worksheet["line_13"] == 6000     # long-term carryover (Schedule D line 14)
+
+def test_main_with_unrecaptured_1250_gain_reduced_by_carryover_and_short_term_loss(monkeypatch):
+    # Last year: ST 0, LT loss 4000, total 4000, only 3000 deducted -> 1000 long-term carryover, no short-term.
+    # Carryover worksheet by hand: l4=3000, l5=0, l9=4000, l10=0, l11=3000, l12=3000, l13=1000.
+    prior = {"form_1040_line_15": 50000, "schedule_d_line_7": 0, "schedule_d_line_15": -4000,
+             "schedule_d_line_16": -4000, "schedule_d_line_21": -3000}
+
+    # Short-term: AAPL -1000, NVDA +500 = -500.                               line 7  = -500
+    # Long-term:  VNQ +6000, MSFT -1000 = 5000, plus 3000 distributions, minus 1000 carryover.
+    #                                                                         line 15 = 7000
+    # Line 16 = 6500, a gain, so it goes to Form 1040 line 7a. Net long-term is a gain, so line 17 is Yes.
+    # 1099-DIV: ordinary 300, qualified 200, capital gain distributions 3000, box 2b (unrecaptured 1250) 2500.
+    # Income: 60000 + 300 + 6500 = 66800. Taxable income: 66800 - 15750 = 51050.
+    #
+    # Unrecaptured Section 1250 Gain Worksheet by hand:
+    #   l11 = 2500 (box 2b), l13 = 2500
+    #   l15 = -500 (short-term loss), l16 = -1000 (long-term carryover), l17 = 1500
+    #   l18 = 2500 - 1500 = 1000   -> Schedule D line 19, so line 20 is No (Schedule D Tax Worksheet).
+    # Nothing withheld, so tax is owed and there are no refund questions.
+    run_main(monkeypatch, [
+        str(YEAR), "single",
+        "60000", "0", "no",
+        "n",                                                                                   # no 1099-INT
+        "", "Fidelity", "300", "200", "3000", "2500", "0", "0", "no",                          # 1099-DIV
+        "A", "Fidelity", "100 shares of AAPL", "01/15/2025", "08/01/2025", "3000", "4000", "0", "0", "0", "0", "yes",  # short-term loss
+        "Fidelity", "50 shares of NVDA", "02/01/2025", "09/01/2025", "2500", "2000", "0", "0", "0", "0", "no",         # short-term gain
+        "D", "Fidelity", "100 shares of VNQ", "01/01/2023", "06/01/2025", "9000", "3000", "0", "0", "0", "0", "yes",   # long-term gain
+        "Fidelity", "5000 shares of MSFT", "01/01/2023", "06/01/2025", "2000", "3000", "0", "0", "0", "0", "no",       # long-term loss
+    ], prior)
+
+    saved = saved_return()
+    assert saved["form_1040_line_15"] == 51050
+    assert saved["schedule_d_line_7"] == -500
+    assert saved["schedule_d_line_15"] == 7000
+    assert saved["schedule_d_line_16"] == 6500
+    assert saved["schedule_d_line_21"] == 0        # line 16 is a gain, so the loss limit line is never filled
+    assert form_8949_pages() == ["form_8949_0_0.pdf"]
+
+    assert read_worksheet("unrecaptured_section_1250_gain_worksheet") == {
+        "tax_year": YEAR,
+        "line_10": 0,
+        "line_11": 2500,    # box 2b
+        "line_12": 0,
+        "line_13": 2500,
+        "line_14": 0,
+        "line_15": -500,    # short-term loss
+        "line_16": -1000,   # long-term carryover
+        "line_17": 1500,    # 500 + 1000
+        "line_18": 1000,    # 2500 - 1500 = Schedule D line 19
+    }
+
+    # Schedule D Tax Worksheet (used because line 20 is No).
+    tax_ws = read_worksheet("schedule_d_tax_worksheet")
+    assert tax_ws["line_1"] == 51050
+    assert tax_ws["line_9"] == 6500     # smaller of Schedule D lines 15 and 16 (7000, 6500)
+    assert tax_ws["line_11"] == 1000    # Schedule D line 19
+    assert tax_ws["line_12"] == 1000
+    assert tax_ws["line_13"] == 5700    # 200 qualified dividends + 6500 - 1000
+    assert tax_ws["line_35"] == 1000
+    assert tax_ws["line_39"] == 0       # the 1250 gain falls in the ordinary brackets, so no 25% tax

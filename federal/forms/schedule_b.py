@@ -1,4 +1,5 @@
 import library
+import form_fillout
 
 class schedule_b_context:
     def __init__(self):
@@ -21,6 +22,7 @@ class schedule_b_context:
         self.federal_tax_withheld_dividends = 0
         self.section_199a_dividends = 0
 
+        self.excludable_interest_series_ee_and_savings_bonds = 0
 
 #Enums for determining which section of Schedule B to fill out
 INTEREST = 0
@@ -194,13 +196,56 @@ def is_filing_schedule_b(context):
     has_bond_interest = any(e["bond_interest"] > 0 for e in context.schedule_b.interest_entries)
     return context.schedule_b.taxable_interest > threshold or context.schedule_b.ordinary_dividends > threshold or has_bond_interest
 
-#TODO: Finish this.
 def schedule_b_fillout(context):
-    if is_filing_schedule_b(context):
-        print("Part 1: Interest\n")
-        for index, entry in enumerate(context.schedule_b.interest_entries):
-            print(f"Line {index + 1}: {entry['payer']} ... ${(entry['amount'] + entry['bond_interest']):.2f}\n")
+    form = form_fillout.Form(f"{library.FED_FORM_DIR}f1040sb.pdf")
 
-        print("Part 2: Dividends\n")
-        for index, entry in enumerate(context.schedule_b.dividend_entries):
-            print(f"Line {index + 1}: {entry['payer']} ... ${entry['ordinary_dividends']:.2f}\n")
+    #line 1
+    #Starting pdf field to fill in from
+    field = 3
+    #Right now it is payer and interest amount
+    number_of_fields_per_entry = 2
+    for i in range(number_of_fields_per_entry * len(context.schedule_b.interest_entries)):
+        entry = context.schedule_b.interest_entries[i // number_of_fields_per_entry]
+        if i % 2 == 0:
+            form.put(i + field, entry['payer'])
+        else:
+            form.put(i + field, f"{sum([entry['amount'], entry['bond_interest']]):.2f}")
+
+    #line 2
+    field = 31
+    form.put(field, f"{context.schedule_b.taxable_interest}")
+
+    #Omitting line 3: "Excludable interest on series EE and I U.S. savings bonds issued after 1989."
+    #TODO: Future may want to implement Form 8815.
+
+    #line 4
+    field = 33
+    form.put(field,
+             f"{context.schedule_b.taxable_interest - context.schedule_b.excludable_interest_series_ee_and_savings_bonds}"
+             )
+
+    #line 5
+    field = 34
+    #number_of_fields_per_entry is payer and ordinary dividends
+    for i in range(number_of_fields_per_entry * len(context.schedule_b.dividend_entries)):
+        entry = context.schedule_b.dividend_entries[i // number_of_fields_per_entry]
+        if i % 2 == 0:
+            form.put(i + field, entry['payer'])
+        else:
+            form.put(i + field, f"{entry['ordinary_dividends']:.2f}")
+
+    #line 6
+    field = 64
+    form.put(field, f"{context.schedule_b.ordinary_dividends}")
+
+    #line 7a
+    field = 66
+    form.put(field, True)
+
+    #Omitting second part of line 7a and line 7b because it's irrevelant to us.
+
+    #line 8
+    field = 72
+    form.put(field, True)
+
+    form.save(f"{library.get_data_dir()}/{context.tax_year}/federal/schedule_b.pdf")
