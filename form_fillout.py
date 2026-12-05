@@ -12,6 +12,7 @@ def full_name(o):
         p = p.get_object() if p else None
     return ".".join(reversed(parts))
 
+
 class Form:
     def __init__(self, path):
         self.w = PdfWriter()
@@ -19,18 +20,23 @@ class Form:
         self.widgets = {}
         n = 0
         for page in self.w.pages:
-            ws = [a.get_object() for a in page.get("/Annots", [])
-                  if a.get_object().get("/Subtype") == "/Widget"]
+            ws = [
+                a.get_object()
+                for a in page.get("/Annots", [])
+                if a.get_object().get("/Subtype") == "/Widget"
+            ]
             ws.sort(key=lambda o: (-float(o["/Rect"][3]), float(o["/Rect"][0])))
             for o in ws:
                 n += 1
                 self.widgets[n] = o
 
-        self.written = {}   # widget number -> value written
+        self.written = {}  # widget number -> value written
 
     def put(self, n, value):
         if n in self.written:
-            raise ValueError(f"widget {n} written twice: {self.written[n]!r} then {value!r}")
+            raise ValueError(
+                f"widget {n} written twice: {self.written[n]!r} then {value!r}"
+            )
         self.written[n] = value
 
         o = self.widgets[n]

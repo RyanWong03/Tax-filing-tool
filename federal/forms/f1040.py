@@ -102,8 +102,11 @@ class form_1040_context:
         self.line_37 = 0
         self.line_38 = 0
 
+
 def collect_w2():
-    print("Please gather all of your W-2 forms from any jobs you have worked during the year.")
+    print(
+        "Please gather all of your W-2 forms from any jobs you have worked during the year."
+    )
 
     total_wages = 0
     total_w2_fed_tax_withheld = 0
@@ -116,46 +119,55 @@ def collect_w2():
     while True:
         try:
             wages = float(input("Enter the total wages from a W-2 form (Box 1): "))
-            
-            w2_fed_tax_withheld = float(input("Enter the total federal income tax withheld from the W-2 form (Box 2): "))
+
+            w2_fed_tax_withheld = float(
+                input(
+                    "Enter the total federal income tax withheld from the W-2 form (Box 2): "
+                )
+            )
 
             total_wages += wages
             total_w2_fed_tax_withheld += w2_fed_tax_withheld
 
             more_w2 = None
             while True:
-                more_w2 = input("Do you have another W-2 to enter? (yes/no): ").strip().lower()
-                if more_w2 == 'no' or more_w2 == 'yes':
+                more_w2 = (
+                    input("Do you have another W-2 to enter? (yes/no): ")
+                    .strip()
+                    .lower()
+                )
+                if more_w2 == "no" or more_w2 == "yes":
                     break
                 else:
                     print("Invalid input. Please enter 'yes' or 'no'.")
-            
-            if more_w2 == 'no':
+
+            if more_w2 == "no":
                 break
         except ValueError:
             print("Invalid input. Please enter a numeric value for wages.")
-    
-    #Populating return dict
+
+    # Populating return dict
     form_data["wages"] = library.irs_round(total_wages)
     form_data["w2_federal_tax_withheld"] = library.irs_round(total_w2_fed_tax_withheld)
 
     return form_data
 
+
 def calculate(filing_data):
-    context = filing_data['context']
-    constants = filing_data['context'].constants
+    context = filing_data["context"]
+    constants = filing_data["context"].constants
     filing_status = context.filing_status
     tax_year = context.tax_year
-    wages = filing_data['wages']
-    w2_federal_tax_withheld = filing_data['w2_federal_tax_withheld']
+    wages = filing_data["wages"]
+    w2_federal_tax_withheld = filing_data["w2_federal_tax_withheld"]
     standard_deduction = constants.STANDARD_DEDUCTION[filing_status]
-    refund_amound_to_taxpayer = filing_data['amount_refunded_to_taxpayer']
-    estimated_tax_next_year = filing_data['apply_estimated_tax_next_year']
+    refund_amound_to_taxpayer = filing_data["amount_refunded_to_taxpayer"]
+    estimated_tax_next_year = filing_data["apply_estimated_tax_next_year"]
 
     prior_year_return = library.load_prior_year_return(tax_year)
 
     context.form_1040.line_1a = wages
-    #TODO: Check if any of line_1b-i need to be implemented
+    # TODO: Check if any of line_1b-i need to be implemented
     context.form_1040.line_1z = context.form_1040.line_1a
 
     federal.forms.schedule_b.aggregate_schedule_b(context)
@@ -163,130 +175,180 @@ def calculate(filing_data):
     context.form_1040.line_2b = context.schedule_b.taxable_interest
     context.form_1040.line_3a = context.schedule_b.qualified_dividends
     context.form_1040.line_3b = context.schedule_b.ordinary_dividends
-    #Note: line 3c can be left blank since the applicant has no children.
+    # Note: line 3c can be left blank since the applicant has no children.
 
-    #TODO: Implement lines 4a-c
+    # TODO: Implement lines 4a-c
 
-    #TODO: Implement lines 5a-c
+    # TODO: Implement lines 5a-c
 
-    #TODO: Implement lines 6a-c
+    # TODO: Implement lines 6a-c
 
-    #Line 7a is set inside aggregate_schedule_d
+    # Line 7a is set inside aggregate_schedule_d
     federal.forms.schedule_d.aggregate_schedule_d(context, prior_year_return)
 
-    #Note: 7b "Schedule D not required": always unchecked. We file Schedule D whenever there are sales,
+    # Note: 7b "Schedule D not required": always unchecked. We file Schedule D whenever there are sales,
     # capital gain distributions, or a loss carryover, even when Exception 1 would let us skip it.
-    # "Includes child's capital gain or (loss)": always unchecked (no Form 8814) since the applicant has no children. 
+    # "Includes child's capital gain or (loss)": always unchecked (no Form 8814) since the applicant has no children.
 
-    #TODO: Implement line 8
+    # TODO: Implement line 8
 
-    #Total income
-    #TODO: Append lines 4b, 5b, 6b, 8 once implemented
-    context.form_1040.line_9 = sum(x or 0 for x in (
-        context.form_1040.line_1z, context.form_1040.line_2b, context.form_1040.line_3b, context.form_1040.line_7a,
-    ))
+    # Total income
+    # TODO: Append lines 4b, 5b, 6b, 8 once implemented
+    context.form_1040.line_9 = sum(
+        x or 0
+        for x in (
+            context.form_1040.line_1z,
+            context.form_1040.line_2b,
+            context.form_1040.line_3b,
+            context.form_1040.line_7a,
+        )
+    )
 
-    #TODO: Implement line 10
+    # TODO: Implement line 10
 
-    #AGI
+    # AGI
     context.form_1040.line_11a = context.form_1040.line_9 - context.form_1040.line_10
     context.form_1040.line_11b = context.form_1040.line_11a
 
-    #Note: Line 12a-12d checkboxes: all unchecked. We assume: not claimable as a dependent, not MFS, not
+    # Note: Line 12a-12d checkboxes: all unchecked. We assume: not claimable as a dependent, not MFS, not
     # dual-status, under 65, not blind. Revisit if any of these change (they change the standard deduction).
 
-    #TODO: Implement Schedule A. Then, change line 12e so it picks between standard/itemized deduction depending on the
-    #greater value.
+    # TODO: Implement Schedule A. Then, change line 12e so it picks between standard/itemized deduction depending on the
+    # greater value.
     context.form_1040.line_12e = standard_deduction
 
-    #TODO: Look into the necessity of implementing lines 13a-b
+    # TODO: Look into the necessity of implementing lines 13a-b
 
-    #TODO: If lines 13a-b get implemented, append those to the sum of line 14
+    # TODO: If lines 13a-b get implemented, append those to the sum of line 14
     context.form_1040.line_14 = context.form_1040.line_12e
 
-    context.form_1040.line_15 = max(context.form_1040.line_11b - context.form_1040.line_14, 0)
+    context.form_1040.line_15 = max(
+        context.form_1040.line_11b - context.form_1040.line_14, 0
+    )
 
     if context.schedule_d.line_20 is False:
-        context.form_1040.line_16_amt = federal.forms.schedule_d.compute_schedule_d_tax_worksheet(context)
+        context.form_1040.line_16_amt = (
+            federal.forms.schedule_d.compute_schedule_d_tax_worksheet(context)
+        )
     elif context.schedule_d.line_20 is True or context.schedule_d.line_22 is True:
-        context.form_1040.line_16_amt = compute_qualified_dividends_and_capital_gain_tax_worksheet(context)
+        context.form_1040.line_16_amt = (
+            compute_qualified_dividends_and_capital_gain_tax_worksheet(context)
+        )
     else:
-        context.form_1040.line_16_amt = library.calculate_income_tax(context.form_1040.line_15, constants.TAX_BRACKETS[filing_status])
+        context.form_1040.line_16_amt = library.calculate_income_tax(
+            context.form_1040.line_15, constants.TAX_BRACKETS[filing_status]
+        )
 
-    #TODO: Implement line 17
+    # TODO: Implement line 17
 
-    context.form_1040.line_18 = context.form_1040.line_16_amt + context.form_1040.line_17
+    context.form_1040.line_18 = (
+        context.form_1040.line_16_amt + context.form_1040.line_17
+    )
 
-    #TODO: Implement line 19
+    # TODO: Implement line 19
 
-    #TODO: Implement line 20
+    # TODO: Implement line 20
 
     context.form_1040.line_21 = context.form_1040.line_19 + context.form_1040.line_20
 
-    context.form_1040.line_22 = max(context.form_1040.line_18 - context.form_1040.line_21, 0)
+    context.form_1040.line_22 = max(
+        context.form_1040.line_18 - context.form_1040.line_21, 0
+    )
 
-    #TODO: Implement line 23
+    # TODO: Implement line 23
 
     context.form_1040.line_24 = context.form_1040.line_22 + context.form_1040.line_23
 
-    #TODO: Implement line 25c
+    # TODO: Implement line 25c
     context.form_1040.line_25a = w2_federal_tax_withheld
-    context.form_1040.line_25b = sum([context.schedule_b.federal_tax_withheld_interest,
-                                     context.schedule_b.federal_tax_withheld_dividends,
-                                     context.schedule_d.federal_tax_withheld])
-    context.form_1040.line_25d = sum([context.form_1040.line_25a,
-                                     context.form_1040.line_25b,
-                                     context.form_1040.line_25c])
+    context.form_1040.line_25b = sum(
+        [
+            context.schedule_b.federal_tax_withheld_interest,
+            context.schedule_b.federal_tax_withheld_dividends,
+            context.schedule_d.federal_tax_withheld,
+        ]
+    )
+    context.form_1040.line_25d = sum(
+        [
+            context.form_1040.line_25a,
+            context.form_1040.line_25b,
+            context.form_1040.line_25c,
+        ]
+    )
 
-    #TODO: Implement line 26
+    # TODO: Implement line 26
 
-    #TODO: Implement lines 27a-c
+    # TODO: Implement lines 27a-c
 
-    #TODO: Implement line 28
+    # TODO: Implement line 28
 
-    #TODO: Implement line 29
+    # TODO: Implement line 29
 
-    #TODO: Implement line 30
+    # TODO: Implement line 30
 
-    #TODO: Implement line 31
+    # TODO: Implement line 31
 
-    context.form_1040.line_32 = sum([context.form_1040.line_27a, context.form_1040.line_28_actc_amt, context.form_1040.line_29,
-                                     context.form_1040.line_30, context.form_1040.line_31])
+    context.form_1040.line_32 = sum(
+        [
+            context.form_1040.line_27a,
+            context.form_1040.line_28_actc_amt,
+            context.form_1040.line_29,
+            context.form_1040.line_30,
+            context.form_1040.line_31,
+        ]
+    )
 
-    context.form_1040.line_33 = sum([context.form_1040.line_25d, context.form_1040.line_26, context.form_1040.line_32])
+    context.form_1040.line_33 = sum(
+        [
+            context.form_1040.line_25d,
+            context.form_1040.line_26,
+            context.form_1040.line_32,
+        ]
+    )
 
     if context.form_1040.line_33 > context.form_1040.line_24:
-        context.form_1040.line_34 = context.form_1040.line_33 - context.form_1040.line_24 
+        context.form_1040.line_34 = (
+            context.form_1040.line_33 - context.form_1040.line_24
+        )
 
-    #Refund
-    #TODO: Implement line_35a_form_8888
+    # Refund
+    # TODO: Implement line_35a_form_8888
     if context.form_1040.line_34 > 0:
         context.form_1040.line_35a_amt = refund_amound_to_taxpayer
-        #TODO: Implement lines 35b-d
-    
+        # TODO: Implement lines 35b-d
+
         context.form_1040.line_36 = estimated_tax_next_year
 
-    #Tax owed
-    context.form_1040.line_37 = max(context.form_1040.line_24 - context.form_1040.line_33, 0)
+    # Tax owed
+    context.form_1040.line_37 = max(
+        context.form_1040.line_24 - context.form_1040.line_33, 0
+    )
 
-    #TODO: Implement line 38
+    # TODO: Implement line 38
 
-#Computes the Qualified Dividends and Capital Gain Tax Worksheet and saves it to the user's local app data directory.
-#Arguments:
+
+# Computes the Qualified Dividends and Capital Gain Tax Worksheet and saves it to the user's local app data directory.
+# Arguments:
 #   context: The tax context object containing the current tax year and other relevant information.
-#Return values:
+# Return values:
 #   line_25: The computed tax amount from the Qualified Dividends and Capital Gain Tax Worksheet.
 def compute_qualified_dividends_and_capital_gain_tax_worksheet(context):
     worksheet = {"tax_year": context.tax_year}
 
-    #Any lines mentioning Form 2555 are irrelevant to us.
-    
+    # Any lines mentioning Form 2555 are irrelevant to us.
+
     worksheet["line_1"] = context.form_1040.line_15
     worksheet["line_2"] = context.form_1040.line_3a
 
     if federal.forms.schedule_d.is_filing_schedule_d(context):
-        worksheet["line_3"] = [True, min(context.schedule_d.net_long_term_gain_loss, context.schedule_d.line_16)]
-        if context.schedule_d.net_long_term_gain_loss <= 0 or context.schedule_d.line_16 <= 0:
+        worksheet["line_3"] = [
+            True,
+            min(context.schedule_d.net_long_term_gain_loss, context.schedule_d.line_16),
+        ]
+        if (
+            context.schedule_d.net_long_term_gain_loss <= 0
+            or context.schedule_d.line_16 <= 0
+        ):
             worksheet["line_3"] = [True, 0]
     else:
         worksheet["line_3"] = [False, context.form_1040.line_7a]
@@ -298,12 +360,16 @@ def compute_qualified_dividends_and_capital_gain_tax_worksheet(context):
 
     worksheet["line_7"] = min(worksheet["line_1"], worksheet["line_6"])
     worksheet["line_8"] = min(worksheet["line_5"], worksheet["line_7"])
-    worksheet["line_9"] = worksheet["line_7"] - worksheet["line_8"]  # This is taxed at 0%
+    worksheet["line_9"] = (
+        worksheet["line_7"] - worksheet["line_8"]
+    )  # This is taxed at 0%
     worksheet["line_10"] = min(worksheet["line_1"], worksheet["line_4"])
     worksheet["line_11"] = worksheet["line_9"]
     worksheet["line_12"] = worksheet["line_10"] - worksheet["line_11"]
 
-    worksheet["line_13"] = context.constants.QDCGT_FIFTEEN_RATE_MAX[context.filing_status]
+    worksheet["line_13"] = context.constants.QDCGT_FIFTEEN_RATE_MAX[
+        context.filing_status
+    ]
 
     worksheet["line_14"] = min(worksheet["line_1"], worksheet["line_13"])
     worksheet["line_15"] = worksheet["line_5"] + worksheet["line_9"]
@@ -313,26 +379,43 @@ def compute_qualified_dividends_and_capital_gain_tax_worksheet(context):
     worksheet["line_19"] = worksheet["line_9"] + worksheet["line_17"]
     worksheet["line_20"] = worksheet["line_10"] - worksheet["line_19"]
     worksheet["line_21"] = library.irs_round(worksheet["line_20"] * 0.2)
-    worksheet["line_22"] = library.calculate_income_tax(worksheet["line_5"], context.constants.TAX_BRACKETS[context.filing_status])
-    worksheet["line_23"] = worksheet["line_18"] + worksheet["line_21"] + worksheet["line_22"]
-    worksheet["line_24"] = library.calculate_income_tax(worksheet["line_1"], context.constants.TAX_BRACKETS[context.filing_status])
-    worksheet["line_25"] = library.irs_round(min(worksheet["line_23"], worksheet["line_24"]))
+    worksheet["line_22"] = library.calculate_income_tax(
+        worksheet["line_5"], context.constants.TAX_BRACKETS[context.filing_status]
+    )
+    worksheet["line_23"] = (
+        worksheet["line_18"] + worksheet["line_21"] + worksheet["line_22"]
+    )
+    worksheet["line_24"] = library.calculate_income_tax(
+        worksheet["line_1"], context.constants.TAX_BRACKETS[context.filing_status]
+    )
+    worksheet["line_25"] = library.irs_round(
+        min(worksheet["line_23"], worksheet["line_24"])
+    )
 
     save_qualified_dividends_and_capital_gain_tax_worksheet(context, worksheet)
     qualified_dividends_and_capital_gain_tax_worksheet_fillout(context)
     return worksheet["line_25"]
 
+
 def save_qualified_dividends_and_capital_gain_tax_worksheet(context, worksheet):
     local_app_data_dir = library.get_data_dir()
-    worksheet_file = os.path.join(local_app_data_dir, f"qualified_dividends_and_capital_gain_tax_worksheet_{context.tax_year}.json")
-    
+    worksheet_file = os.path.join(
+        local_app_data_dir,
+        f"qualified_dividends_and_capital_gain_tax_worksheet_{context.tax_year}.json",
+    )
+
     with open(worksheet_file, "w") as f:
         json.dump(worksheet, f, indent=4)
-    
+
+
 def load_qualified_dividends_and_capital_gain_tax_worksheet(context):
-    path = os.path.join(library.get_data_dir(), f"qualified_dividends_and_capital_gain_tax_worksheet_{context.tax_year}.json")
+    path = os.path.join(
+        library.get_data_dir(),
+        f"qualified_dividends_and_capital_gain_tax_worksheet_{context.tax_year}.json",
+    )
     with open(path, "r") as f:
         return json.load(f)
+
 
 def save_current_year_return(context):
     tax_return = {
@@ -344,6 +427,7 @@ def save_current_year_return(context):
         "schedule_d_line_21": context.schedule_d.line_21,
     }
     library.save_tax_return(context.tax_year, tax_return)
+
 
 def print_summary(context):
     f = context.form_1040
@@ -368,9 +452,14 @@ def print_summary(context):
     for label, value in rows:
         print(f"{label:<40} ${value:,}")
 
+
 def qualified_dividends_and_capital_gain_tax_worksheet_fillout(context):
-    form = form_fillout.Form(f"{library.FED_FORM_DIR}f_qualified_dividends_and_capital_gain_tax_worksheet.pdf")
-    qualified_dividends_and_capital_gain_tax_worksheet = load_qualified_dividends_and_capital_gain_tax_worksheet(context)
+    form = form_fillout.Form(
+        f"{library.FED_FORM_DIR}f_qualified_dividends_and_capital_gain_tax_worksheet.pdf"
+    )
+    qualified_dividends_and_capital_gain_tax_worksheet = (
+        load_qualified_dividends_and_capital_gain_tax_worksheet(context)
+    )
 
     form.put(1, qualified_dividends_and_capital_gain_tax_worksheet["line_1"])
     form.put(2, qualified_dividends_and_capital_gain_tax_worksheet["line_2"])
@@ -381,7 +470,12 @@ def qualified_dividends_and_capital_gain_tax_worksheet_fillout(context):
     else:
         form.put(6, True)
 
-    form.put(7, library.pdf_amount(qualified_dividends_and_capital_gain_tax_worksheet["line_4"]))
+    form.put(
+        7,
+        library.pdf_amount(
+            qualified_dividends_and_capital_gain_tax_worksheet["line_4"]
+        ),
+    )
     form.put(8, qualified_dividends_and_capital_gain_tax_worksheet["line_5"])
     form.put(10, qualified_dividends_and_capital_gain_tax_worksheet["line_6"])
     form.put(11, qualified_dividends_and_capital_gain_tax_worksheet["line_7"])
@@ -404,4 +498,6 @@ def qualified_dividends_and_capital_gain_tax_worksheet_fillout(context):
     form.put(33, qualified_dividends_and_capital_gain_tax_worksheet["line_24"])
     form.put(34, qualified_dividends_and_capital_gain_tax_worksheet["line_25"])
 
-    form.save(f"{library.get_data_dir()}/{context.tax_year}/supplementary/federal/f_qualified_dividends_and_capital_gain_tax_worksheet.pdf")
+    form.save(
+        f"{library.get_data_dir()}/{context.tax_year}/supplementary/federal/f_qualified_dividends_and_capital_gain_tax_worksheet.pdf"
+    )
