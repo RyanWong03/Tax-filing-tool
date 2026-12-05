@@ -1,9 +1,11 @@
-import library
+import json
+import os
+
 import federal.forms.schedule_b
 import federal.forms.schedule_d
-import os
-import json
 import form_fillout
+import library
+
 
 class form_1040_context:
     def __init__(self):

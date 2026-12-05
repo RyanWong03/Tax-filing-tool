@@ -1,5 +1,7 @@
-from pypdf import PdfReader, PdfWriter
 from pathlib import Path
+
+from pypdf import PdfReader, PdfWriter
+
 
 def full_name(o):
     parts, p = [], o

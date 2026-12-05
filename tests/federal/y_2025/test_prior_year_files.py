@@ -1,6 +1,6 @@
 import json
 import os
-import pytest
+
 import library
 
 # Saved now, before conftest's temporary folder is swapped in for each test.

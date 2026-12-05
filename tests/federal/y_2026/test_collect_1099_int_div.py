@@ -1,5 +1,5 @@
 import tax_context
-import federal.forms.schedule_b as schedule_b
+from federal.forms import schedule_b
 
 YEAR = 2026
 

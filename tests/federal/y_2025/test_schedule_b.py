@@ -1,6 +1,6 @@
 import tax_context
-import federal.forms.schedule_b as schedule_b
-import federal.tax_years.y_2025 as y_2025
+from federal.forms import schedule_b
+from federal.tax_years import y_2025
 
 YEAR = 2025
 TAX_YEAR = y_2025

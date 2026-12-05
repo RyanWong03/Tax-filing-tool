@@ -1,12 +1,11 @@
-import tax_context
-import federal.forms.schedule_b as schedule_b
-import federal.forms.form_8949 as form_8949
-import federal.forms.schedule_d as schedule_d
-import main
-import library
-import os
 import glob
 import json
+import os
+
+import library
+import main
+import tax_context
+from federal.forms import form_8949, schedule_b, schedule_d
 
 YEAR = 2025
 

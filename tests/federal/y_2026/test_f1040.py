@@ -1,11 +1,10 @@
 import json
 from types import SimpleNamespace
-import tax_context
-import federal.forms.f1040 as f1040
+
 import library
-import main
-import federal.forms.schedule_b
-import federal.tax_years.y_2026 as y_2026
+import tax_context
+from federal.forms import f1040
+from federal.tax_years import y_2026
 
 YEAR = 2026
 TAX_YEAR = y_2026

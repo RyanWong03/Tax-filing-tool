@@ -1,11 +1,13 @@
 import importlib
+import os
+import shutil
+
 import federal.forms.f1040
 import federal.forms.form_8949
 import federal.forms.schedule_b
-import tax_context
 import library
-import shutil
-import os
+import tax_context
+
 
 def load_year(year):
     try:

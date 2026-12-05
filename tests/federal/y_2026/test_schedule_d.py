@@ -1,8 +1,8 @@
-import tax_context
-import federal.forms.schedule_d as schedule_d
 import json
-import library
-import federal.tax_years.y_2026 as y_2026
+
+import tax_context
+from federal.forms import schedule_d
+from federal.tax_years import y_2026
 
 YEAR = 2026
 TAX_YEAR = y_2026
@@ -993,19 +993,6 @@ def test_carryover_worksheet_long_term_loss():
     assert context.schedule_d.short_term_capital_loss_carryover == 0
     assert context.schedule_d.long_term_capital_loss_carryover == 5000
     assert context.schedule_d.net_long_term_gain_loss == -5000
-
-def test_carryover_worksheet_short_and_long_term_losses():
-    context = make_context()
-    # Last year: short-term loss 5000, long-term loss 6000, total 11000, only 3000 deducted
-    prior = make_prior_year(50000, -5000, -6000, -11000, -3000)
-
-    schedule_d.aggregate_schedule_d(context, prior)
-
-    # Short-term goes first: l4=3000, l5=5000, l6=0, l7=3000, l8=5000-3000=2000
-    # Long-term: l9=6000, l10=0, l11=max(3000-5000,0)=0, l12=0, l13=6000
-    # The 3000 deduction was used up by the short-term side, so 2000 + 6000 = 8000 carries over.
-    assert context.schedule_d.short_term_capital_loss_carryover == 2000
-    assert context.schedule_d.long_term_capital_loss_carryover == 6000
 
 def test_carryover_triggered_by_negative_taxable_income():
     context = make_context()

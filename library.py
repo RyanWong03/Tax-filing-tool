@@ -1,6 +1,6 @@
-import os
 import json
 import math
+import os
 
 FED_FORM_DIR = "federal/forms/raw_forms/"
 

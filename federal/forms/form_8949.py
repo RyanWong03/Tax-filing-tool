@@ -1,8 +1,9 @@
 import math
-import library
-import form_fillout
-from itertools import zip_longest
 import os
+from itertools import zip_longest
+
+import form_fillout
+import library
 
 ENTRIES_PER_FORM = 11
 

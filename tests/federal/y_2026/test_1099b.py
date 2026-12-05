@@ -1,5 +1,5 @@
 import tax_context
-import federal.forms.form_8949 as form_8949
+from federal.forms import form_8949
 
 YEAR = 2026
 
