@@ -1,9 +1,10 @@
-import federal.forms.schedule_b
-import federal.forms.form_8949
-import federal.forms.schedule_d
 import federal.forms.f1040
+import federal.forms.form_8949
+import federal.forms.schedule_b
+import federal.forms.schedule_d
 
-class tax_context():
+
+class tax_context:
     def __init__(self, tax_year):
         self.tax_year = tax_year
         self.filing_status = None
