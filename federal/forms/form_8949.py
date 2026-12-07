@@ -1,3 +1,4 @@
+import json
 import math
 import os
 from itertools import zip_longest
@@ -76,9 +77,7 @@ def collect_1099_b_short_term(context):
                 state_tax_withheld = library.irs_round(
                     float(input("Enter any state tax withheld (enter 0 if none): "))
                 )
-                adjustment_code = (
-                    None  # Really the only code we'll have is 'W' for wash sale
-                )
+                adjustment_code = None
 
                 if wash_sale_loss > 0:
                     adjustment_code = "W"
@@ -176,9 +175,7 @@ def collect_1099_b_long_term(context):
                 state_tax_withheld = library.irs_round(
                     float(input("Enter any state tax withheld (enter 0 if none): "))
                 )
-                adjustment_code = (
-                    None  # Really the only code we'll have is 'W' for wash sale
-                )
+                adjustment_code = None
 
                 if wash_sale_loss > 0:
                     adjustment_code = "W"
@@ -229,6 +226,74 @@ def collect_1099_b_long_term(context):
                     break
             except ValueError:
                 print("Invalid input. Please enter a numeric value.")
+
+
+# Computes the accrual market discount adjustment worksheet as per Form 8949 instructions regarding column (g) for adjustment code D.
+# Arguments:
+#   transaction: The 1099-B transaction pertaining to the adjustment.
+#   accrued_market_discount: Accrued market discount reported on 1099-B - box 1f.
+#   tax_year: The tax year
+# Return values:
+#   adjustment_amount: Amount counted as accrued market discount.
+def compute_accrual_market_discount_adjustment_worksheet(
+    transaction, accrued_market_discount, tax_year
+):
+    worksheet = {"tax_year": tax_year}
+    adjustment_amount = 0
+
+    worksheet["line_1"] = transaction["proceeds"]
+    worksheet["line_2"] = transaction["cost_basis"]
+    worksheet["line_3"] = max(worksheet["line_2"] - worksheet["line_1"], 0)
+    worksheet["line_4"] = accrued_market_discount
+    worksheet["line_5"] = min(worksheet["line_3"], worksheet["line_4"])
+    adjustment_amount = worksheet["line_5"]
+
+    save_accrual_market_discount_adjustment_worksheet(tax_year, worksheet)
+    return adjustment_amount
+
+
+def save_accrual_market_discount_adjustment_worksheet(tax_year, worksheet):
+    local_app_data_dir = library.get_data_dir()
+    worksheet_file = os.path.join(
+        local_app_data_dir,
+        f"accrual_market_discount_adjustment_worksheet_{tax_year}.json",
+    )
+
+    with open(worksheet_file, "w") as f:
+        json.dump(worksheet, f, indent=4)
+
+
+def load_accrual_market_discount_adjustment_worksheet(tax_year):
+    local_app_data_dir = library.get_data_dir()
+    worksheet_file = os.path.join(
+        local_app_data_dir,
+        f"accrual_market_discount_adjusmtnet_worksheet_{tax_year}.json",
+    )
+
+    with open(worksheet_file, "r") as f:
+        return json.load(f)
+
+
+def accrual_market_discount_adjustment_worksheet_fillout(context):
+    form = form_fillout.Form(
+        f"{library.FED_FORM_DIR}f_accrual_market_discount_adjustment_worksheet.pdf"
+    )
+    accrual_market_discount_adjustment_worksheet = (
+        load_accrual_market_discount_adjustment_worksheet(context)
+    )
+
+    form.put(17, accrual_market_discount_adjustment_worksheet["line_1"])
+    form.put(20, accrual_market_discount_adjustment_worksheet["line_2"])
+    form.put(23, accrual_market_discount_adjustment_worksheet["line_3"])
+    form.put(26, accrual_market_discount_adjustment_worksheet["line_4"])
+    form.put(
+        28,
+        library.pdf_amount(-(accrual_market_discount_adjustment_worksheet["line_5"])),
+    )
+
+    form.save(
+        f"{library.get_data_dir()}/{context.tax_year}/supplementary/federal/f_accrual_market_discount_adjustment_worksheet.pdf"
+    )
 
 
 def page_path(context, i, x):
