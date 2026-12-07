@@ -65,8 +65,8 @@ def collect_1099_b_short_term(context):
                 cost_basis = library.irs_round(
                     float(input("Enter the cost basis of the property: "))
                 )
-                accrued_market_discount = float(
-                    input("Enter any accrued market discount (enter 0 if none): ")
+                accrual_market_discount = float(
+                    input("Enter any accrual market discount (enter 0 if none): ")
                 )
                 wash_sale_loss = library.irs_round(
                     float(input("Enter any wash sale loss (enter 0 if none): "))
@@ -99,11 +99,11 @@ def collect_1099_b_short_term(context):
                     }
                 )
 
-                if accrued_market_discount > 0:
+                if accrual_market_discount > 0:
                     context.schedule_b.interest_entries.append(
                         {
                             "payer": payer,
-                            "amount": accrued_market_discount,
+                            "amount": accrual_market_discount,
                             "bond_interest": 0,
                             "early_withdrawal_penalty": 0,
                             "federal_tax_withheld": 0,
@@ -163,8 +163,8 @@ def collect_1099_b_long_term(context):
                 cost_basis = library.irs_round(
                     float(input("Enter the cost basis of the property: "))
                 )
-                accrued_market_discount = float(
-                    input("Enter any accrued market discount (enter 0 if none): ")
+                accrual_market_discount = float(
+                    input("Enter any accrual market discount (enter 0 if none): ")
                 )
                 wash_sale_loss = library.irs_round(
                     float(input("Enter any wash sale loss (enter 0 if none): "))
@@ -197,11 +197,11 @@ def collect_1099_b_long_term(context):
                     }
                 )
 
-                if accrued_market_discount > 0:
+                if accrual_market_discount > 0:
                     context.schedule_b.interest_entries.append(
                         {
                             "payer": payer,
-                            "amount": accrued_market_discount,
+                            "amount": accrual_market_discount,
                             "bond_interest": 0,
                             "early_withdrawal_penalty": 0,
                             "federal_tax_withheld": 0,
@@ -231,12 +231,12 @@ def collect_1099_b_long_term(context):
 # Computes the accrual market discount adjustment worksheet as per Form 8949 instructions regarding column (g) for adjustment code D.
 # Arguments:
 #   transaction: The 1099-B transaction pertaining to the adjustment.
-#   accrued_market_discount: Accrued market discount reported on 1099-B - box 1f.
+#   accrual_market_discount: Accrual market discount reported on 1099-B - box 1f.
 #   tax_year: The tax year
 # Return values:
 #   adjustment_amount: Amount counted as accrued market discount.
 def compute_accrual_market_discount_adjustment_worksheet(
-    transaction, accrued_market_discount, tax_year
+    transaction, accrual_market_discount, tax_year
 ):
     worksheet = {"tax_year": tax_year}
     adjustment_amount = 0
@@ -244,7 +244,7 @@ def compute_accrual_market_discount_adjustment_worksheet(
     worksheet["line_1"] = transaction["proceeds"]
     worksheet["line_2"] = transaction["cost_basis"]
     worksheet["line_3"] = max(worksheet["line_2"] - worksheet["line_1"], 0)
-    worksheet["line_4"] = accrued_market_discount
+    worksheet["line_4"] = accrual_market_discount
     worksheet["line_5"] = min(worksheet["line_3"], worksheet["line_4"])
     adjustment_amount = worksheet["line_5"]
 
