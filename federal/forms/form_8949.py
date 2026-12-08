@@ -1,3 +1,4 @@
+import json
 import math
 import os
 from itertools import zip_longest
@@ -29,6 +30,8 @@ class form_8949_context:
             "E": [],
             "F": [],
         }
+
+        self.has_accrued_market_discount = False
 
 
 # Short term stock sales from 1099-B forms
@@ -64,8 +67,8 @@ def collect_1099_b_short_term(context):
                 cost_basis = library.irs_round(
                     float(input("Enter the cost basis of the property: "))
                 )
-                accrued_market_discount = float(
-                    input("Enter any accrued market discount (enter 0 if none): ")
+                accrual_market_discount = float(
+                    input("Enter any accrual market discount (enter 0 if none): ")
                 )
                 wash_sale_loss = library.irs_round(
                     float(input("Enter any wash sale loss (enter 0 if none): "))
@@ -76,14 +79,18 @@ def collect_1099_b_short_term(context):
                 state_tax_withheld = library.irs_round(
                     float(input("Enter any state tax withheld (enter 0 if none): "))
                 )
-                adjustment_code = (
-                    None  # Really the only code we'll have is 'W' for wash sale
+                adjustment_codes, adjustments = handle_adjustment_codes(
+                    {
+                        "payer": payer,
+                        "proceeds": proceeds,
+                        "cost_basis": cost_basis,
+                        "accrual_market_discount": accrual_market_discount,
+                        "wash_sale_loss": wash_sale_loss,
+                    },
+                    context,
                 )
 
-                if wash_sale_loss > 0:
-                    adjustment_code = "W"
-
-                gain = proceeds - cost_basis + wash_sale_loss
+                gain = proceeds - cost_basis + adjustments
 
                 context.form_8949.short_term_entries[code.strip().capitalize()].append(
                     {
@@ -92,25 +99,13 @@ def collect_1099_b_short_term(context):
                         "date_sold": date_sold,
                         "proceeds": proceeds,
                         "cost_basis": cost_basis,
-                        "adjustments": wash_sale_loss,  # Can hardcode this for now since we're only handling wash sales. Change in future (if nec.).
-                        "adjustment_code": adjustment_code,
+                        "adjustments": adjustments,
+                        "adjustment_code": adjustment_codes,
                         "gain": gain,
                         "federal_tax_withheld": federal_tax_withheld,
                         "state_tax_withheld": state_tax_withheld,
                     }
                 )
-
-                if accrued_market_discount > 0:
-                    context.schedule_b.interest_entries.append(
-                        {
-                            "payer": payer,
-                            "amount": accrued_market_discount,
-                            "bond_interest": 0,
-                            "early_withdrawal_penalty": 0,
-                            "federal_tax_withheld": 0,
-                            "tax_exempt_interest": 0,
-                        }
-                    )
 
                 while True:
                     more_entries = (
@@ -164,8 +159,8 @@ def collect_1099_b_long_term(context):
                 cost_basis = library.irs_round(
                     float(input("Enter the cost basis of the property: "))
                 )
-                accrued_market_discount = float(
-                    input("Enter any accrued market discount (enter 0 if none): ")
+                accrual_market_discount = float(
+                    input("Enter any accrual market discount (enter 0 if none): ")
                 )
                 wash_sale_loss = library.irs_round(
                     float(input("Enter any wash sale loss (enter 0 if none): "))
@@ -176,14 +171,18 @@ def collect_1099_b_long_term(context):
                 state_tax_withheld = library.irs_round(
                     float(input("Enter any state tax withheld (enter 0 if none): "))
                 )
-                adjustment_code = (
-                    None  # Really the only code we'll have is 'W' for wash sale
+                adjustment_codes, adjustments = handle_adjustment_codes(
+                    {
+                        "payer": payer,
+                        "proceeds": proceeds,
+                        "cost_basis": cost_basis,
+                        "accrual_market_discount": accrual_market_discount,
+                        "wash_sale_loss": wash_sale_loss,
+                    },
+                    context,
                 )
 
-                if wash_sale_loss > 0:
-                    adjustment_code = "W"
-
-                gain = proceeds - cost_basis + wash_sale_loss
+                gain = proceeds - cost_basis + adjustments
 
                 context.form_8949.long_term_entries[code.strip().capitalize()].append(
                     {
@@ -192,25 +191,13 @@ def collect_1099_b_long_term(context):
                         "date_sold": date_sold,
                         "proceeds": proceeds,
                         "cost_basis": cost_basis,
-                        "adjustments": wash_sale_loss,  # Can hardcode this for now since we're only handling wash sales. Change in future (if nec.).
-                        "adjustment_code": adjustment_code,
+                        "adjustments": adjustments,
+                        "adjustment_code": adjustment_codes,
                         "gain": gain,
                         "federal_tax_withheld": federal_tax_withheld,
                         "state_tax_withheld": state_tax_withheld,
                     }
                 )
-
-                if accrued_market_discount > 0:
-                    context.schedule_b.interest_entries.append(
-                        {
-                            "payer": payer,
-                            "amount": accrued_market_discount,
-                            "bond_interest": 0,
-                            "early_withdrawal_penalty": 0,
-                            "federal_tax_withheld": 0,
-                            "tax_exempt_interest": 0,
-                        }
-                    )
 
                 while True:
                     more_entries = (
@@ -229,6 +216,139 @@ def collect_1099_b_long_term(context):
                     break
             except ValueError:
                 print("Invalid input. Please enter a numeric value.")
+
+
+# Handles all necessary adjustment codes we may have for any transaction.
+# Arguments:
+#   transaction: The 1099-B transaction pertaining to the adjustment.
+#       Contains:
+#           - payer
+#           - proceeds
+#           - cost basis
+#           - accrual market discount
+#           - wash sale loss
+#   context: The tax context object containing the current tax year and other relevant information.
+# Return values:
+#   adjustment_codes: The string of adjustment codes for the transaction.
+#   adjustments: The sum of adjustments for the transaction.
+def handle_adjustment_codes(transaction, context):
+    adjustment_code_handlers = [handle_adjustment_code_d, handle_adjustment_code_w]
+    adjustment_codes = ""
+    adjustments = 0
+
+    for handler in adjustment_code_handlers:
+        code, amount = handler(transaction, context)
+        adjustment_codes += code
+        adjustments += amount
+
+    return adjustment_codes, adjustments
+
+
+# Per IRS Form 8949 instructions:
+# You received a Form 1099-B or Form 1099-DA (or substitute statement) showing accrued market discount in box 1f on Form 1099-B or box 1h on Form 1099-DA
+def handle_adjustment_code_d(transaction, context):
+    # Note that the IRS has listed 2 exceptions to filling out the accrual market discount worksheet.
+    # However, it's improbable that we'll ever encounter these exceptions.
+    # Therefore, they're excluded for the foreseeable future.
+    if transaction["accrual_market_discount"] > 0:
+        accrued_market_discount = compute_accrual_market_discount_adjustment_worksheet(
+            transaction, context
+        )
+        context.schedule_b.interest_entries.append(
+            {
+                "payer": transaction["payer"],
+                "amount": abs(accrued_market_discount),
+                "bond_interest": 0,
+                "early_withdrawal_penalty": 0,
+                "federal_tax_withheld": 0,
+                "tax_exempt_interest": 0,
+            }
+        )
+
+        return "D", accrued_market_discount
+
+    return "", 0
+
+
+def handle_adjustment_code_w(transaction, _context):
+    if transaction["wash_sale_loss"] <= 0:
+        return "", 0
+
+    return "W", transaction["wash_sale_loss"]
+
+
+# Computes the accrual market discount adjustment worksheet as per Form 8949 instructions regarding column (g) for adjustment code D.
+# Arguments:
+#   transaction: The 1099-B transaction pertaining to the adjustment.
+#       Contains:
+#           - proceeds
+#           - cost basis
+#           - accrual market discount
+#   context: The tax context object containing the current tax year and other relevant information.
+# Return values:
+#   adjustment_amount: Amount counted as accrued market discount.
+def compute_accrual_market_discount_adjustment_worksheet(transaction, context):
+    worksheet = {"tax_year": context.tax_year}
+    adjustment_amount = 0
+
+    worksheet["line_1"] = transaction["proceeds"]
+    worksheet["line_2"] = transaction["cost_basis"]
+    worksheet["line_3"] = max(worksheet["line_1"] - worksheet["line_2"], 0)
+    worksheet["line_4"] = transaction["accrual_market_discount"]
+    worksheet["line_5"] = min(worksheet["line_3"], worksheet["line_4"])
+    adjustment_amount = worksheet["line_5"]
+
+    save_accrual_market_discount_adjustment_worksheet(context.tax_year, worksheet)
+    accrual_market_discount_adjustment_worksheet_fillout(context)
+
+    if adjustment_amount > 0:
+        context.form_8949.has_accrued_market_discount = True
+
+    return -adjustment_amount
+
+
+def save_accrual_market_discount_adjustment_worksheet(tax_year, worksheet):
+    local_app_data_dir = library.get_data_dir()
+    worksheet_file = os.path.join(
+        local_app_data_dir,
+        f"accrual_market_discount_adjustment_worksheet_{tax_year}.json",
+    )
+
+    with open(worksheet_file, "w") as f:
+        json.dump(worksheet, f, indent=4)
+
+
+def load_accrual_market_discount_adjustment_worksheet(context):
+    local_app_data_dir = library.get_data_dir()
+    worksheet_file = os.path.join(
+        local_app_data_dir,
+        f"accrual_market_discount_adjustment_worksheet_{context.tax_year}.json",
+    )
+
+    with open(worksheet_file, "r") as f:
+        return json.load(f)
+
+
+def accrual_market_discount_adjustment_worksheet_fillout(context):
+    form = form_fillout.Form(
+        f"{library.FED_FORM_DIR}f_accrual_market_discount_adjustment_worksheet.pdf"
+    )
+    accrual_market_discount_adjustment_worksheet = (
+        load_accrual_market_discount_adjustment_worksheet(context)
+    )
+
+    form.put(17, accrual_market_discount_adjustment_worksheet["line_1"])
+    form.put(20, accrual_market_discount_adjustment_worksheet["line_2"])
+    form.put(23, accrual_market_discount_adjustment_worksheet["line_3"])
+    form.put(26, accrual_market_discount_adjustment_worksheet["line_4"])
+    form.put(
+        28,
+        library.pdf_amount(accrual_market_discount_adjustment_worksheet["line_5"]),
+    )
+
+    form.save(
+        f"{library.get_data_dir()}/{context.tax_year}/supplementary/federal/f_accrual_market_discount_adjustment_worksheet.pdf"
+    )
 
 
 def page_path(context, i, x):
