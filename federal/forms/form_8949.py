@@ -85,7 +85,7 @@ def collect_1099_b_short_term(context):
                         "accrual_market_discount": accrual_market_discount,
                         "wash_sale_loss": wash_sale_loss,
                     },
-                    context.tax_year,
+                    context,
                 )
 
                 gain = proceeds - cost_basis + adjustments
@@ -177,7 +177,7 @@ def collect_1099_b_long_term(context):
                         "accrual_market_discount": accrual_market_discount,
                         "wash_sale_loss": wash_sale_loss,
                     },
-                    context.tax_year,
+                    context,
                 )
 
                 gain = proceeds - cost_basis + adjustments
@@ -291,7 +291,7 @@ def compute_accrual_market_discount_adjustment_worksheet(transaction, context):
 
     worksheet["line_1"] = transaction["proceeds"]
     worksheet["line_2"] = transaction["cost_basis"]
-    worksheet["line_3"] = max(worksheet["line_2"] - worksheet["line_1"], 0)
+    worksheet["line_3"] = max(worksheet["line_1"] - worksheet["line_2"], 0)
     worksheet["line_4"] = transaction["accrual_market_discount"]
     worksheet["line_5"] = min(worksheet["line_3"], worksheet["line_4"])
     adjustment_amount = worksheet["line_5"]
@@ -316,7 +316,7 @@ def load_accrual_market_discount_adjustment_worksheet(tax_year):
     local_app_data_dir = library.get_data_dir()
     worksheet_file = os.path.join(
         local_app_data_dir,
-        f"accrual_market_discount_adjusmtnet_worksheet_{tax_year}.json",
+        f"accrual_market_discount_adjustment_worksheet_{tax_year}.json",
     )
 
     with open(worksheet_file, "r") as f:
