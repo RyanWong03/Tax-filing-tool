@@ -303,7 +303,7 @@ def compute_accrual_market_discount_adjustment_worksheet(transaction, context):
 
     if adjustment_amount > 0:
         context.form_8949.has_accrued_market_discount = True
-        
+
     return -adjustment_amount
 
 

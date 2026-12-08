@@ -8,12 +8,12 @@ import tax_context
 from federal.forms import form_8949, schedule_b, schedule_d
 from federal.tax_years import y_2025
 
-
 YEAR = 2025
 TAX_YEAR = y_2025
 
 # These tests run the whole path: typed answers -> stored entries -> Schedule B and D totals.
 # They catch a mismatch between what the entry code stores and what the math code reads.
+
 
 def read_worksheet(name):
     with open(os.path.join(library.get_data_dir(), f"{name}_{YEAR}.json")) as f:
@@ -24,6 +24,7 @@ def form_8949_pages():
     """Names of the Form 8949 pages that were written to the (temp) data directory."""
     pattern = f"{library.get_data_dir()}/{YEAR}/federal/form_8949_*.pdf"
     return sorted(os.path.basename(p) for p in glob.glob(pattern))
+
 
 def sale(
     proceeds,
@@ -50,6 +51,7 @@ def sale(
         fed,
         state,
     ]
+
 
 def type_answers(monkeypatch, answers):
     """Makes input() return these answers one at a time, in order."""
@@ -1546,6 +1548,7 @@ def test_main_with_unrecaptured_1250_gain_reduced_by_carryover_and_short_term_lo
         tax_ws["line_39"] == 0
     )  # the 1250 gain falls in the ordinary brackets, so no 25% tax
 
+
 def test_typed_accrued_market_discount_lowers_the_schedule_d_gain(monkeypatch):
     # Gain of 500, of which 300 is accrued market discount: 300 is interest and only 200 is capital gain.
     context = tax_context.tax_context(YEAR)
@@ -1583,6 +1586,7 @@ def test_wash_sale_brings_a_loss_under_the_3000_limit(monkeypatch):
     assert context.schedule_d.line_21 == -2000  # under the limit, so not capped
     assert context.form_1040.line_7a == -2000
 
+
 def test_main_accrued_market_discount_reaches_form_1040(monkeypatch, capsys):
     # Wages 60000 (3000 withheld). One bond sold for 10500, basis 10000, with 300 of accrued market discount.
     # 300 is interest (Form 1040 line 2b) and 200 is short-term capital gain (line 7a).
@@ -1606,7 +1610,7 @@ def test_main_accrued_market_discount_reaches_form_1040(monkeypatch, capsys):
     assert saved["schedule_d_line_16"] == 200
     assert saved["schedule_d_line_21"] == 0
 
-    worksheet = read_worksheet(f"accrual_market_discount_adjustment_worksheet")
+    worksheet = read_worksheet("accrual_market_discount_adjustment_worksheet")
     assert worksheet["line_5"] == 300
 
     out = capsys.readouterr().out
@@ -1638,7 +1642,9 @@ def test_main_wash_sale_loss_is_limited_and_carried_over(monkeypatch):
 
     saved = saved_return()
     assert saved["form_1040_line_15"] == 41250
-    assert saved["schedule_d_line_7"] == -7000  # the wash sale amount is not part of the loss
+    assert (
+        saved["schedule_d_line_7"] == -7000
+    )  # the wash sale amount is not part of the loss
     assert saved["schedule_d_line_15"] == 0
     assert saved["schedule_d_line_16"] == -7000
     assert saved["schedule_d_line_21"] == -3000

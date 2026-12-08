@@ -1,18 +1,21 @@
-import os
 import json
+import os
 
-import tax_context
 import library
+import tax_context
 from federal.forms import form_8949
 
 YEAR = 2025
+
 
 def read_worksheet(name):
     with open(os.path.join(library.get_data_dir(), f"{name}_{YEAR}.json")) as f:
         return json.load(f)
 
+
 def interest_total(context):
     return sum(e["amount"] for e in context.schedule_b.interest_entries)
+
 
 def type_answers(monkeypatch, answers):
     """Makes input() return these answers one at a time, in order."""
@@ -291,6 +294,7 @@ def test_long_term_accrued_market_discount_goes_to_schedule_b(monkeypatch):
 
     assert [e["amount"] for e in context.schedule_b.interest_entries] == [80]
 
+
 def test_short_term_accrued_market_discount_is_a_negative_adjustment(monkeypatch):
     # Bond sold for 3000, basis 2000: gain of 1000. 125.50 of it is accrued market discount, which is interest.
     # Column (g) = -125.50, so the capital gain is 1000 - 125.50 = 874.50.
@@ -306,6 +310,7 @@ def test_short_term_accrued_market_discount_is_a_negative_adjustment(monkeypatch
     assert entry["adjustments"] == -125.50
     assert entry["gain"] == 874.50
     assert interest_total(context) == 125.50
+
 
 def test_long_term_accrued_market_discount_is_a_negative_adjustment(monkeypatch):
     context = tax_context.tax_context(YEAR)
@@ -324,6 +329,7 @@ def test_long_term_accrued_market_discount_is_a_negative_adjustment(monkeypatch)
     assert entry["gain"] == 920  # 1000 - 80
     assert interest_total(context) == 80
 
+
 def test_accrued_market_discount_is_capped_at_the_gain(monkeypatch):
     # Gain is only 100, but the 1099-B shows 250 of accrued market discount.
     # Worksheet: line 3 = 100 (gain), line 4 = 250, line 5 = smaller of the two = 100.
@@ -334,7 +340,7 @@ def test_accrued_market_discount_is_capped_at_the_gain(monkeypatch):
 
     form_8949.collect_1099_b_short_term(context)
 
-    assert read_worksheet(f"accrual_market_discount_adjustment_worksheet") == {
+    assert read_worksheet("accrual_market_discount_adjustment_worksheet") == {
         "tax_year": YEAR,
         "line_1": 3000,
         "line_2": 2900,
