@@ -289,6 +289,7 @@ def is_filing_schedule_b(context):
         context.schedule_b.taxable_interest > threshold
         or context.schedule_b.ordinary_dividends > threshold
         or has_bond_interest
+        or context.form_8949.has_accrued_market_discount is True
     )
 
 

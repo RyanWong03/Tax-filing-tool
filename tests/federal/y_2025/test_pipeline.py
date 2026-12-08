@@ -6,12 +6,14 @@ import library
 import main
 import tax_context
 from federal.forms import form_8949, schedule_b, schedule_d
+from federal.tax_years import y_2025
+
 
 YEAR = 2025
+TAX_YEAR = y_2025
 
 # These tests run the whole path: typed answers -> stored entries -> Schedule B and D totals.
 # They catch a mismatch between what the entry code stores and what the math code reads.
-
 
 def read_worksheet(name):
     with open(os.path.join(library.get_data_dir(), f"{name}_{YEAR}.json")) as f:
@@ -23,6 +25,31 @@ def form_8949_pages():
     pattern = f"{library.get_data_dir()}/{YEAR}/federal/form_8949_*.pdf"
     return sorted(os.path.basename(p) for p in glob.glob(pattern))
 
+def sale(
+    proceeds,
+    cost_basis,
+    accrued_discount="0",
+    wash_sale="0",
+    fed="0",
+    state="0",
+    payer="Fidelity",
+    description="5 shares of AAPL",
+    acquired="01/01/2025",
+    sold="06/01/2025",
+):
+    """The ten answers for one sale, in the order the program asks for them."""
+    return [
+        payer,
+        description,
+        acquired,
+        sold,
+        proceeds,
+        cost_basis,
+        accrued_discount,
+        wash_sale,
+        fed,
+        state,
+    ]
 
 def type_answers(monkeypatch, answers):
     """Makes input() return these answers one at a time, in order."""
@@ -1518,3 +1545,111 @@ def test_main_with_unrecaptured_1250_gain_reduced_by_carryover_and_short_term_lo
     assert (
         tax_ws["line_39"] == 0
     )  # the 1250 gain falls in the ordinary brackets, so no 25% tax
+
+def test_typed_accrued_market_discount_lowers_the_schedule_d_gain(monkeypatch):
+    # Gain of 500, of which 300 is accrued market discount: 300 is interest and only 200 is capital gain.
+    context = tax_context.tax_context(YEAR)
+    context.constants = TAX_YEAR
+    context.filing_status = "single"
+    type_answers(
+        monkeypatch, ["A"] + sale("10500", "10000", accrued_discount="300") + ["no"]
+    )
+
+    form_8949.collect_1099_b_short_term(context)
+    schedule_b.aggregate_schedule_b(context)
+    schedule_d.aggregate_schedule_d(context, ZERO_PRIOR)
+
+    assert context.schedule_b.taxable_interest == 300
+    assert context.schedule_d.code_a_adjustments_total == -300
+    assert context.schedule_d.code_a_gain_loss_total == 200
+    assert context.schedule_d.line_16 == 200
+    assert context.form_1040.line_7a == 200
+
+
+def test_wash_sale_brings_a_loss_under_the_3000_limit(monkeypatch):
+    # Loss of 7000, but 5000 of it is a disallowed wash sale loss: only 2000 is allowed.
+    # Without the wash sale it would be capped at 3000. With it, the whole 2000 is deducted.
+    context = tax_context.tax_context(YEAR)
+    context.constants = TAX_YEAR
+    context.filing_status = "single"
+    type_answers(monkeypatch, ["A"] + sale("5000", "12000", wash_sale="5000") + ["no"])
+
+    form_8949.collect_1099_b_short_term(context)
+    schedule_d.aggregate_schedule_d(context, ZERO_PRIOR)
+
+    assert context.schedule_d.code_a_adjustments_total == 5000
+    assert context.schedule_d.net_short_term_gain_loss == -2000
+    assert context.schedule_d.line_16 == -2000
+    assert context.schedule_d.line_21 == -2000  # under the limit, so not capped
+    assert context.form_1040.line_7a == -2000
+
+def test_main_accrued_market_discount_reaches_form_1040(monkeypatch, capsys):
+    # Wages 60000 (3000 withheld). One bond sold for 10500, basis 10000, with 300 of accrued market discount.
+    # 300 is interest (Form 1040 line 2b) and 200 is short-term capital gain (line 7a).
+    # Net long-term is 0, so Schedule D line 17 is No; no qualified dividends, so the tax comes from the brackets.
+    # Total income: 60000 + 300 + 200 = 60500. Taxable income: 60500 - 15750 = 44750.
+    # Tax on 44750 is 5135 against 3000 withheld, so tax is owed and there are no refund questions.
+    run_main(
+        monkeypatch,
+        [str(YEAR), "single", "60000", "3000", "no"]  # W-2
+        + ["n", "n"]  # no 1099-INT, no 1099-DIV
+        + ["A"]
+        + sale("10500", "10000", accrued_discount="300")
+        + ["no"]
+        + ["X"],  # no long-term sales
+    )
+
+    saved = saved_return()
+    assert saved["form_1040_line_15"] == 44750
+    assert saved["schedule_d_line_7"] == 200
+    assert saved["schedule_d_line_15"] == 0
+    assert saved["schedule_d_line_16"] == 200
+    assert saved["schedule_d_line_21"] == 0
+
+    worksheet = read_worksheet(f"accrual_market_discount_adjustment_worksheet")
+    assert worksheet["line_5"] == 300
+
+    out = capsys.readouterr().out
+    assert "$60,500" in out  # total income (line 9) printed in the summary
+
+
+def test_main_wash_sale_loss_is_limited_and_carried_over(monkeypatch):
+    # Wages 60000 (3000 withheld). One short-term sale: proceeds 2000, basis 10000, a loss of 8000.
+    # 1000 of the loss is a disallowed wash sale loss, so the allowed loss is 7000.
+    # Schedule D line 16 = -7000. Only 3000 can be deducted: line 21 = -3000, Form 1040 line 7a = -3000.
+    # Total income: 60000 - 3000 = 57000. Taxable income: 57000 - 15750 = 41250.
+    # Tax on 41250 is 4715 against 3000 withheld, so tax is owed and there are no refund questions.
+    run_main(
+        monkeypatch,
+        [str(YEAR), "single", "60000", "3000", "no"]
+        + ["n", "n"]
+        + ["A"]
+        + sale(
+            "2000",
+            "10000",
+            wash_sale="1000",
+            description="100 shares of XYZ",
+            acquired="01/15/2025",
+            sold="08/01/2025",
+        )
+        + ["no"]
+        + ["X"],
+    )
+
+    saved = saved_return()
+    assert saved["form_1040_line_15"] == 41250
+    assert saved["schedule_d_line_7"] == -7000  # the wash sale amount is not part of the loss
+    assert saved["schedule_d_line_15"] == 0
+    assert saved["schedule_d_line_16"] == -7000
+    assert saved["schedule_d_line_21"] == -3000
+
+    # Next year's carryover is built from what was saved. 7000 allowed - 3000 deducted = 4000 short-term carryover.
+    # (Had the wash sale amount been counted as a loss, it would wrongly be 5000.)
+    # Worksheet: l1=41250, l2=3000, l3=44250, l4=3000, l5=7000, l6=0, l7=3000, l8=4000.
+    short_carryover, long_carryover = (
+        schedule_d.compute_capital_loss_carryover_worksheet(
+            tax_context.tax_context(YEAR + 1), saved
+        )
+    )
+    assert short_carryover == 4000
+    assert long_carryover == 0

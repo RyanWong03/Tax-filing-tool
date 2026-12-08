@@ -31,6 +31,8 @@ class form_8949_context:
             "F": [],
         }
 
+        self.has_accrued_market_discount = False
+
 
 # Short term stock sales from 1099-B forms
 def collect_1099_b_short_term(context):
@@ -255,7 +257,7 @@ def handle_adjustment_code_d(transaction, context):
         context.schedule_b.interest_entries.append(
             {
                 "payer": transaction["payer"],
-                "amount": accrued_market_discount,
+                "amount": abs(accrued_market_discount),
                 "bond_interest": 0,
                 "early_withdrawal_penalty": 0,
                 "federal_tax_withheld": 0,
@@ -298,7 +300,11 @@ def compute_accrual_market_discount_adjustment_worksheet(transaction, context):
 
     save_accrual_market_discount_adjustment_worksheet(context.tax_year, worksheet)
     accrual_market_discount_adjustment_worksheet_fillout(context)
-    return adjustment_amount
+
+    if adjustment_amount > 0:
+        context.form_8949.has_accrued_market_discount = True
+        
+    return -adjustment_amount
 
 
 def save_accrual_market_discount_adjustment_worksheet(tax_year, worksheet):
@@ -312,11 +318,11 @@ def save_accrual_market_discount_adjustment_worksheet(tax_year, worksheet):
         json.dump(worksheet, f, indent=4)
 
 
-def load_accrual_market_discount_adjustment_worksheet(tax_year):
+def load_accrual_market_discount_adjustment_worksheet(context):
     local_app_data_dir = library.get_data_dir()
     worksheet_file = os.path.join(
         local_app_data_dir,
-        f"accrual_market_discount_adjustment_worksheet_{tax_year}.json",
+        f"accrual_market_discount_adjustment_worksheet_{context.tax_year}.json",
     )
 
     with open(worksheet_file, "r") as f:
@@ -337,7 +343,7 @@ def accrual_market_discount_adjustment_worksheet_fillout(context):
     form.put(26, accrual_market_discount_adjustment_worksheet["line_4"])
     form.put(
         28,
-        library.pdf_amount(-(accrual_market_discount_adjustment_worksheet["line_5"])),
+        library.pdf_amount(accrual_market_discount_adjustment_worksheet["line_5"]),
     )
 
     form.save(

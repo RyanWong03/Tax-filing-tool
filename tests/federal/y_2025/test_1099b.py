@@ -1,8 +1,18 @@
+import os
+import json
+
 import tax_context
+import library
 from federal.forms import form_8949
 
 YEAR = 2025
 
+def read_worksheet(name):
+    with open(os.path.join(library.get_data_dir(), f"{name}_{YEAR}.json")) as f:
+        return json.load(f)
+
+def interest_total(context):
+    return sum(e["amount"] for e in context.schedule_b.interest_entries)
 
 def type_answers(monkeypatch, answers):
     """Makes input() return these answers one at a time, in order."""
@@ -54,7 +64,7 @@ def test_short_term_single_sale_with_gain(monkeypatch):
             "proceeds": 3000,
             "cost_basis": 2000,
             "adjustments": 0,
-            "adjustment_code": None,
+            "adjustment_code": "",
             "gain": 1000,
             "federal_tax_withheld": 0,
             "state_tax_withheld": 0,
@@ -221,7 +231,7 @@ def test_long_term_single_sale_with_gain(monkeypatch):
             "proceeds": 5050,
             "cost_basis": 2033,
             "adjustments": 0,
-            "adjustment_code": None,
+            "adjustment_code": "",
             "gain": 3017,
             "federal_tax_withheld": 0,
             "state_tax_withheld": 0,
@@ -280,3 +290,93 @@ def test_long_term_accrued_market_discount_goes_to_schedule_b(monkeypatch):
     form_8949.collect_1099_b_long_term(context)
 
     assert [e["amount"] for e in context.schedule_b.interest_entries] == [80]
+
+def test_short_term_accrued_market_discount_is_a_negative_adjustment(monkeypatch):
+    # Bond sold for 3000, basis 2000: gain of 1000. 125.50 of it is accrued market discount, which is interest.
+    # Column (g) = -125.50, so the capital gain is 1000 - 125.50 = 874.50.
+    context = tax_context.tax_context(YEAR)
+    type_answers(
+        monkeypatch, ["A"] + sale("3000", "2000", accrued_discount="125.50") + ["no"]
+    )
+
+    form_8949.collect_1099_b_short_term(context)
+
+    entry = context.form_8949.short_term_entries["A"][0]
+    assert entry["adjustment_code"] == "D"
+    assert entry["adjustments"] == -125.50
+    assert entry["gain"] == 874.50
+    assert interest_total(context) == 125.50
+
+def test_long_term_accrued_market_discount_is_a_negative_adjustment(monkeypatch):
+    context = tax_context.tax_context(YEAR)
+    type_answers(
+        monkeypatch,
+        ["D"]
+        + sale("3000", "2000", accrued_discount="80", acquired="03/15/2022")
+        + ["no"],
+    )
+
+    form_8949.collect_1099_b_long_term(context)
+
+    entry = context.form_8949.long_term_entries["D"][0]
+    assert entry["adjustment_code"] == "D"
+    assert entry["adjustments"] == -80
+    assert entry["gain"] == 920  # 1000 - 80
+    assert interest_total(context) == 80
+
+def test_accrued_market_discount_is_capped_at_the_gain(monkeypatch):
+    # Gain is only 100, but the 1099-B shows 250 of accrued market discount.
+    # Worksheet: line 3 = 100 (gain), line 4 = 250, line 5 = smaller of the two = 100.
+    context = tax_context.tax_context(YEAR)
+    type_answers(
+        monkeypatch, ["A"] + sale("3000", "2900", accrued_discount="250") + ["no"]
+    )
+
+    form_8949.collect_1099_b_short_term(context)
+
+    assert read_worksheet(f"accrual_market_discount_adjustment_worksheet") == {
+        "tax_year": YEAR,
+        "line_1": 3000,
+        "line_2": 2900,
+        "line_3": 100,
+        "line_4": 250,
+        "line_5": 100,
+    }
+    assert interest_total(context) == 100
+    entry = context.form_8949.short_term_entries["A"][0]
+    assert entry["adjustments"] == -100
+    assert entry["gain"] == 0  # the whole gain is interest, none of it is capital gain
+
+
+def test_accrued_market_discount_on_a_loss_adds_no_interest(monkeypatch):
+    # Sold at a loss: worksheet line 3 is 0, so line 5 is 0. Nothing becomes interest and the loss is unchanged.
+    context = tax_context.tax_context(YEAR)
+    type_answers(
+        monkeypatch, ["A"] + sale("2000", "3000", accrued_discount="50") + ["no"]
+    )
+
+    form_8949.collect_1099_b_short_term(context)
+
+    assert interest_total(context) == 0
+    entry = context.form_8949.short_term_entries["A"][0]
+    assert entry["adjustments"] == 0
+    assert entry["gain"] == -1000
+
+
+def test_sale_with_both_accrued_discount_and_wash_sale(monkeypatch):
+    # A wash sale only happens on a loss, and accrued market discount is capped at the gain, so on one sale at most
+    # one of them can be non-zero. This checks that filling in both boxes doesn't mix them up:
+    # loss of 1000, 150 disallowed by the wash sale rule, and the 50 of market discount drops to 0.
+    context = tax_context.tax_context(YEAR)
+    type_answers(
+        monkeypatch,
+        ["A"] + sale("3000", "4000", accrued_discount="50", wash_sale="150") + ["no"],
+    )
+
+    form_8949.collect_1099_b_short_term(context)
+
+    entry = context.form_8949.short_term_entries["A"][0]
+    assert entry["adjustments"] == 150
+    assert entry["gain"] == -850
+    assert "W" in entry["adjustment_code"]
+    assert interest_total(context) == 0
