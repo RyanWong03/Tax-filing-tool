@@ -88,18 +88,6 @@ def collect_1099_b_short_term(context):
                     context.tax_year,
                 )
 
-                if accrual_market_discount > 0:
-                    context.schedule_b.interest_entries.append(
-                        {
-                            "payer": payer,
-                            "amount": accrual_market_discount,
-                            "bond_interest": 0,
-                            "early_withdrawal_penalty": 0,
-                            "federal_tax_withheld": 0,
-                            "tax_exempt_interest": 0,
-                        }
-                    )
-
                 gain = proceeds - cost_basis + adjustments
 
                 context.form_8949.short_term_entries[code.strip().capitalize()].append(
@@ -181,12 +169,18 @@ def collect_1099_b_long_term(context):
                 state_tax_withheld = library.irs_round(
                     float(input("Enter any state tax withheld (enter 0 if none): "))
                 )
-                adjustment_codes = ""
+                adjustment_codes, adjustments = handle_adjustment_codes(
+                    {
+                        "payer": payer,
+                        "proceeds": proceeds,
+                        "cost_basis": cost_basis,
+                        "accrual_market_discount": accrual_market_discount,
+                        "wash_sale_loss": wash_sale_loss,
+                    },
+                    context.tax_year,
+                )
 
-                if wash_sale_loss > 0:
-                    adjustment_codes += "W"
-
-                gain = proceeds - cost_basis + wash_sale_loss
+                gain = proceeds - cost_basis + adjustments
 
                 context.form_8949.long_term_entries[code.strip().capitalize()].append(
                     {
@@ -195,25 +189,13 @@ def collect_1099_b_long_term(context):
                         "date_sold": date_sold,
                         "proceeds": proceeds,
                         "cost_basis": cost_basis,
-                        "adjustments": wash_sale_loss,  # Can hardcode this for now since we're only handling wash sales. Change in future (if nec.).
+                        "adjustments": adjustments,
                         "adjustment_code": adjustment_codes,
                         "gain": gain,
                         "federal_tax_withheld": federal_tax_withheld,
                         "state_tax_withheld": state_tax_withheld,
                     }
                 )
-
-                if accrual_market_discount > 0:
-                    context.schedule_b.interest_entries.append(
-                        {
-                            "payer": payer,
-                            "amount": accrual_market_discount,
-                            "bond_interest": 0,
-                            "early_withdrawal_penalty": 0,
-                            "federal_tax_withheld": 0,
-                            "tax_exempt_interest": 0,
-                        }
-                    )
 
                 while True:
                     more_entries = (
