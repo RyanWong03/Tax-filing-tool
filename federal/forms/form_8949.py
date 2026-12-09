@@ -67,6 +67,15 @@ def collect_1099_b_short_term(context):
                     float(input("Enter the proceeds from the sale: "))
                 )
 
+                # Fees does not handle premiums that were paid out to the taxpayer.
+                fees = library.irs_round(
+                    float(
+                        input(
+                            f"IF there were any fees that {payer} didn't deduct from your proceeds, enter the amount as a positive number, otherwise enter 0: "
+                        )
+                    )
+                )
+
                 while True:
                     cost_basis_correct = (
                         input("Is the cost basis in box 1e correct? (Yes/No): ")
@@ -125,6 +134,7 @@ def collect_1099_b_short_term(context):
                         "transaction_code": code.strip().upper(),
                         "payer": payer,
                         "proceeds": proceeds,
+                        "fees": fees,
                         "cost_basis": cost_basis,
                         "corrected_cost_basis": corrected_cost_basis,
                         "cost_basis_correct": cost_basis_correct,
@@ -199,6 +209,15 @@ def collect_1099_b_long_term(context):
                 date_sold = input("Enter the date sold (MM/DD/YYYY): ")
                 proceeds = library.irs_round(
                     float(input("Enter the proceeds from the sale: "))
+                )
+
+                # Fees does not handle premiums that were paid out to the taxpayer.
+                fees = library.irs_round(
+                    float(
+                        input(
+                            f"IF there were any fees that {payer} didn't deduct from your proceeds, enter the amount as a positive number, otherwise enter 0: "
+                        )
+                    )
                 )
 
                 while True:
@@ -276,6 +295,7 @@ def collect_1099_b_long_term(context):
                         "date_acquired": date_acquired,
                         "date_sold": date_sold,
                         "proceeds": proceeds,
+                        "fees": fees
                         "cost_basis": cost_basis,
                         "adjustments": adjustments,
                         "adjustment_code": adjustment_codes,
@@ -310,6 +330,7 @@ def collect_1099_b_long_term(context):
 #       Contains:
 #           - payer
 #           - proceeds
+#           - fees
 #           - cost basis
 #           - accrual market discount
 #           - wash sale loss
@@ -321,6 +342,7 @@ def handle_adjustment_codes(transaction, context):
     adjustment_code_handlers = [
         handle_adjustment_code_b,
         handle_adjustment_code_d,
+        handle_adjustment_code_e,
         handle_adjustment_code_w,
     ]
     adjustment_codes = ""
@@ -374,6 +396,14 @@ def handle_adjustment_code_d(transaction, context):
 
 
 # Per IRS Form 8949 instructions:
+# You received a Form 1099-B, Form 1099-DA, or Form 1099-S (or substitute statement) for a transaction and
+# there are selling expenses, option premiums, or digital asset transaction costs that aren't reflected on
+# the form or statement by an adjustment to either the proceeds or basis shown
+def handle_adjustment_code_e(transaction, context):
+    pass
+
+
+# Per IRS Form 8949 instructions:
 # You have a nondeductible loss from a wash sale
 def handle_adjustment_code_w(transaction, _context):
     if transaction["wash_sale_loss"] <= 0:
@@ -411,7 +441,9 @@ def compute_basis_adjustments_worksheet(transaction, context):
         worksheet["line_4"] = 0
         adjustment_amount = -worksheet["line_3"]
 
-    save_basis_adjustment_worksheet(context, context.form_8949.basis_worksheet_count, worksheet)
+    save_basis_adjustment_worksheet(
+        context, context.form_8949.basis_worksheet_count, worksheet
+    )
     basis_adjustment_worksheet_fillout(context, context.form_8949.basis_worksheet_count)
 
     return adjustment_amount
@@ -441,7 +473,9 @@ def load_basis_adjustment_worksheet(context, worksheet_number):
 
 def basis_adjustment_worksheet_fillout(context, worksheet_number):
     form = form_fillout.Form(f"{library.FED_FORM_DIR}f_basis_adjustment_worksheet.pdf")
-    basis_adjustment_worksheet = load_basis_adjustment_worksheet(context, worksheet_number)
+    basis_adjustment_worksheet = load_basis_adjustment_worksheet(
+        context, worksheet_number
+    )
 
     form.put(4, basis_adjustment_worksheet["line_1"])
     form.put(7, basis_adjustment_worksheet["line_2"])
@@ -479,8 +513,12 @@ def compute_accrual_market_discount_adjustment_worksheet(transaction, context):
     worksheet["line_5"] = min(worksheet["line_3"], worksheet["line_4"])
     adjustment_amount = worksheet["line_5"]
 
-    save_accrual_market_discount_adjustment_worksheet(context.tax_year, context.form_8949.accrual_worksheet_count, worksheet)
-    accrual_market_discount_adjustment_worksheet_fillout(context, context.form_8949.accrual_worksheet_count)
+    save_accrual_market_discount_adjustment_worksheet(
+        context.tax_year, context.form_8949.accrual_worksheet_count, worksheet
+    )
+    accrual_market_discount_adjustment_worksheet_fillout(
+        context, context.form_8949.accrual_worksheet_count
+    )
 
     if adjustment_amount > 0:
         context.form_8949.has_accrued_market_discount = True
@@ -488,7 +526,9 @@ def compute_accrual_market_discount_adjustment_worksheet(transaction, context):
     return -adjustment_amount
 
 
-def save_accrual_market_discount_adjustment_worksheet(tax_year, worksheet_number, worksheet):
+def save_accrual_market_discount_adjustment_worksheet(
+    tax_year, worksheet_number, worksheet
+):
     local_app_data_dir = library.get_data_dir()
     worksheet_file = os.path.join(
         local_app_data_dir,
