@@ -32,6 +32,8 @@ class form_8949_context:
         }
 
         self.has_accrued_market_discount = False
+        self.basis_worksheet_count = 0
+        self.accrual_worksheet_count = 0
 
 
 # Short term stock sales from 1099-B forms
@@ -391,6 +393,7 @@ def handle_adjustment_code_w(transaction, _context):
 # Return values:
 #   adjustment_amount: difference between incorrect and correct cost basis.
 def compute_basis_adjustments_worksheet(transaction, context):
+    context.form_8949.basis_worksheet_count += 1
     worksheet = {"tax_year": context.tax_year}
     adjustment_amount = 0
 
@@ -408,37 +411,37 @@ def compute_basis_adjustments_worksheet(transaction, context):
         worksheet["line_4"] = 0
         adjustment_amount = -worksheet["line_3"]
 
-    save_basis_adjustment_worksheet(context.tax_year, worksheet)
-    basis_adjustment_worksheet_fillout(context)
+    save_basis_adjustment_worksheet(context, context.form_8949.basis_worksheet_count, worksheet)
+    basis_adjustment_worksheet_fillout(context, context.form_8949.basis_worksheet_count)
 
     return adjustment_amount
 
 
-def save_basis_adjustment_worksheet(tax_year, worksheet):
+def save_basis_adjustment_worksheet(context, worksheet_number, worksheet):
     local_app_data_dir = library.get_data_dir()
     worksheet_file = os.path.join(
         local_app_data_dir,
-        f"basis_adjustment_worksheet_{tax_year}.json",
+        f"basis_adjustment_worksheet_{worksheet_number}_{context.tax_year}.json",
     )
 
     with open(worksheet_file, "w") as f:
         json.dump(worksheet, f, indent=4)
 
 
-def load_basis_adjustment_worksheet(context):
+def load_basis_adjustment_worksheet(context, worksheet_number):
     local_app_data_dir = library.get_data_dir()
     worksheet_file = os.path.join(
         local_app_data_dir,
-        f"basis_adjustment_worksheet_{context.tax_year}.json",
+        f"basis_adjustment_worksheet_{worksheet_number}_{context.tax_year}.json",
     )
 
     with open(worksheet_file, "r") as f:
         return json.load(f)
 
 
-def basis_adjustment_worksheet_fillout(context):
+def basis_adjustment_worksheet_fillout(context, worksheet_number):
     form = form_fillout.Form(f"{library.FED_FORM_DIR}f_basis_adjustment_worksheet.pdf")
-    basis_adjustment_worksheet = load_basis_adjustment_worksheet(context)
+    basis_adjustment_worksheet = load_basis_adjustment_worksheet(context, worksheet_number)
 
     form.put(4, basis_adjustment_worksheet["line_1"])
     form.put(7, basis_adjustment_worksheet["line_2"])
@@ -450,7 +453,7 @@ def basis_adjustment_worksheet_fillout(context):
         form.put(13, basis_adjustment_worksheet["line_4"])
 
     form.save(
-        f"{library.get_data_dir()}/{context.tax_year}/supplementary/federal/f_basis_adjustment_worksheet.pdf"
+        f"{library.get_data_dir()}/{context.tax_year}/supplementary/federal/f_basis_adjustment_worksheet_{worksheet_number}.pdf"
     )
 
 
@@ -465,6 +468,7 @@ def basis_adjustment_worksheet_fillout(context):
 # Return values:
 #   adjustment_amount: Amount counted as accrued market discount.
 def compute_accrual_market_discount_adjustment_worksheet(transaction, context):
+    context.form_8949.accrual_worksheet_count += 1
     worksheet = {"tax_year": context.tax_year}
     adjustment_amount = 0
 
@@ -475,8 +479,8 @@ def compute_accrual_market_discount_adjustment_worksheet(transaction, context):
     worksheet["line_5"] = min(worksheet["line_3"], worksheet["line_4"])
     adjustment_amount = worksheet["line_5"]
 
-    save_accrual_market_discount_adjustment_worksheet(context.tax_year, worksheet)
-    accrual_market_discount_adjustment_worksheet_fillout(context)
+    save_accrual_market_discount_adjustment_worksheet(context.tax_year, context.form_8949.accrual_worksheet_count, worksheet)
+    accrual_market_discount_adjustment_worksheet_fillout(context, context.form_8949.accrual_worksheet_count)
 
     if adjustment_amount > 0:
         context.form_8949.has_accrued_market_discount = True
@@ -484,34 +488,34 @@ def compute_accrual_market_discount_adjustment_worksheet(transaction, context):
     return -adjustment_amount
 
 
-def save_accrual_market_discount_adjustment_worksheet(tax_year, worksheet):
+def save_accrual_market_discount_adjustment_worksheet(tax_year, worksheet_number, worksheet):
     local_app_data_dir = library.get_data_dir()
     worksheet_file = os.path.join(
         local_app_data_dir,
-        f"accrual_market_discount_adjustment_worksheet_{tax_year}.json",
+        f"accrual_market_discount_adjustment_worksheet_{worksheet_number}_{tax_year}.json",
     )
 
     with open(worksheet_file, "w") as f:
         json.dump(worksheet, f, indent=4)
 
 
-def load_accrual_market_discount_adjustment_worksheet(context):
+def load_accrual_market_discount_adjustment_worksheet(context, worksheet_number):
     local_app_data_dir = library.get_data_dir()
     worksheet_file = os.path.join(
         local_app_data_dir,
-        f"accrual_market_discount_adjustment_worksheet_{context.tax_year}.json",
+        f"accrual_market_discount_adjustment_worksheet_{worksheet_number}_{context.tax_year}.json",
     )
 
     with open(worksheet_file, "r") as f:
         return json.load(f)
 
 
-def accrual_market_discount_adjustment_worksheet_fillout(context):
+def accrual_market_discount_adjustment_worksheet_fillout(context, worksheet_number):
     form = form_fillout.Form(
         f"{library.FED_FORM_DIR}f_accrual_market_discount_adjustment_worksheet.pdf"
     )
     accrual_market_discount_adjustment_worksheet = (
-        load_accrual_market_discount_adjustment_worksheet(context)
+        load_accrual_market_discount_adjustment_worksheet(context, worksheet_number)
     )
 
     form.put(17, accrual_market_discount_adjustment_worksheet["line_1"])
@@ -524,7 +528,7 @@ def accrual_market_discount_adjustment_worksheet_fillout(context):
     )
 
     form.save(
-        f"{library.get_data_dir()}/{context.tax_year}/supplementary/federal/f_accrual_market_discount_adjustment_worksheet.pdf"
+        f"{library.get_data_dir()}/{context.tax_year}/supplementary/federal/f_accrual_market_discount_adjustment_worksheet_{worksheet_number}.pdf"
     )
 
 
@@ -555,7 +559,7 @@ def fill_part(context, entries, code, x, part, i):
         form.put(field + 2, entry["date_sold"])
         form.put(field + 3, entry["proceeds"])
         form.put(field + 4, entry["cost_basis"])
-        if entry["adjustments"] != 0:
+        if entry["adjustment_code"]:
             form.put(field + 5, entry["adjustment_code"])
             form.put(field + 6, entry["adjustments"])
         form.put(field + 7, library.pdf_amount(entry["gain"]))
