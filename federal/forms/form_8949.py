@@ -198,9 +198,6 @@ def collect_1099_b_long_term(context):
                 proceeds = library.irs_round(
                     float(input("Enter the proceeds from the sale: "))
                 )
-                cost_basis = library.irs_round(
-                    float(input("Enter the cost basis of the property: "))
-                )
 
                 while True:
                     cost_basis_correct = (
@@ -345,6 +342,8 @@ def handle_adjustment_code_b(transaction, context):
             case "A" | "D":
                 return "B", compute_basis_adjustments_worksheet(transaction, context)
 
+    return "", 0
+
 
 # Per IRS Form 8949 instructions:
 # You received a Form 1099-B or Form 1099-DA (or substitute statement) showing accrued market discount in box 1f on Form 1099-B or box 1h on Form 1099-DA
@@ -403,11 +402,11 @@ def compute_basis_adjustments_worksheet(transaction, context):
     if worksheet["line_1"] >= worksheet["line_2"]:
         worksheet["line_3"] = 0
         worksheet["line_4"] = worksheet["line_1"] - worksheet["line_2"]
-        adjustment_amount = -worksheet["line_4"]
+        adjustment_amount = worksheet["line_4"]
     else:
         worksheet["line_3"] = worksheet["line_2"] - worksheet["line_1"]
         worksheet["line_4"] = 0
-        adjustment_amount = worksheet["line_3"]
+        adjustment_amount = -worksheet["line_3"]
 
     save_basis_adjustment_worksheet(context.tax_year, worksheet)
     basis_adjustment_worksheet_fillout(context)
