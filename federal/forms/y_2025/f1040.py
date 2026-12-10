@@ -1,8 +1,6 @@
 import json
 import os
 
-import federal.forms.schedule_b
-import federal.forms.schedule_d
 import form_fillout
 import library
 
@@ -170,7 +168,7 @@ def calculate(filing_data):
     # TODO: Check if any of line_1b-i need to be implemented
     context.form_1040.line_1z = context.form_1040.line_1a
 
-    federal.forms.schedule_b.aggregate_schedule_b(context)
+    context.schedule_b_mod.aggregate_schedule_b(context)
     context.form_1040.line_2a = context.schedule_b.tax_exempt_interest
     context.form_1040.line_2b = context.schedule_b.taxable_interest
     context.form_1040.line_3a = context.schedule_b.qualified_dividends
@@ -184,7 +182,7 @@ def calculate(filing_data):
     # TODO: Implement lines 6a-c
 
     # Line 7a is set inside aggregate_schedule_d
-    federal.forms.schedule_d.aggregate_schedule_d(context, prior_year_return)
+    context.schedule_d_mod.aggregate_schedule_d(context, prior_year_return)
 
     # Note: 7b "Schedule D not required": always unchecked. We file Schedule D whenever there are sales,
     # capital gain distributions, or a loss carryover, even when Exception 1 would let us skip it.
@@ -228,7 +226,7 @@ def calculate(filing_data):
 
     if context.schedule_d.line_20 is False:
         context.form_1040.line_16_amt = (
-            federal.forms.schedule_d.compute_schedule_d_tax_worksheet(context)
+            context.schedule_d_mod.compute_schedule_d_tax_worksheet(context)
         )
     elif context.schedule_d.line_20 is True or context.schedule_d.line_22 is True:
         context.form_1040.line_16_amt = (
@@ -340,7 +338,7 @@ def compute_qualified_dividends_and_capital_gain_tax_worksheet(context):
     worksheet["line_1"] = context.form_1040.line_15
     worksheet["line_2"] = context.form_1040.line_3a
 
-    if federal.forms.schedule_d.is_filing_schedule_d(context):
+    if context.schedule_d_mod.is_filing_schedule_d(context):
         worksheet["line_3"] = [
             True,
             min(context.schedule_d.net_long_term_gain_loss, context.schedule_d.line_16),
@@ -455,7 +453,7 @@ def print_summary(context):
 
 def qualified_dividends_and_capital_gain_tax_worksheet_fillout(context):
     form = form_fillout.Form(
-        f"{library.FED_FORM_DIR}f_qualified_dividends_and_capital_gain_tax_worksheet.pdf"
+        f"{library.FED_FORM_DIR}{context.tax_year}/f_qualified_dividends_and_capital_gain_tax_worksheet.pdf"
     )
     qualified_dividends_and_capital_gain_tax_worksheet = (
         load_qualified_dividends_and_capital_gain_tax_worksheet(context)

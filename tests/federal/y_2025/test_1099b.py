@@ -1,7 +1,8 @@
+import library
 import tax_context
-from federal.forms import form_8949
 
 YEAR = 2025
+form_8949 = library.load_file_module("f8949", YEAR)
 
 
 def type_answers(monkeypatch, answers):

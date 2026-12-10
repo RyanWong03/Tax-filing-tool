@@ -294,7 +294,7 @@ def is_filing_schedule_b(context):
 
 
 def schedule_b_fillout(context):
-    form = form_fillout.Form(f"{library.FED_FORM_DIR}f1040sb.pdf")
+    form = form_fillout.Form(f"{library.FED_FORM_DIR}{context.tax_year}/f1040sb.pdf")
 
     # line 1
     # Starting pdf field to fill in from

@@ -1,7 +1,4 @@
-import federal.forms.f1040
-import federal.forms.form_8949
-import federal.forms.schedule_b
-import federal.forms.schedule_d
+import library
 
 
 class tax_context:
@@ -9,7 +6,18 @@ class tax_context:
         self.tax_year = tax_year
         self.filing_status = None
         self.constants = None
-        self.form_1040 = federal.forms.f1040.form_1040_context()
-        self.schedule_b = federal.forms.schedule_b.schedule_b_context()
-        self.form_8949 = federal.forms.form_8949.form_8949_context()
-        self.schedule_d = federal.forms.schedule_d.schedule_d_context()
+        self.form_1040 = library.load_file_module("f1040", tax_year).form_1040_context()
+        self.schedule_b = library.load_file_module(
+            "schedule_b", tax_year
+        ).schedule_b_context()
+        self.form_8949 = library.load_file_module("f8949", tax_year).form_8949_context()
+        self.schedule_d = library.load_file_module(
+            "schedule_d", tax_year
+        ).schedule_d_context()
+
+        # Modules
+        # self.constants   = load("constants")
+        self.f1040_mod = library.load_file_module("f1040", tax_year)
+        self.schedule_b_mod = library.load_file_module("schedule_b", tax_year)
+        self.f8949_mod = library.load_file_module("f8949", tax_year)
+        self.schedule_d_mod = library.load_file_module("schedule_d", tax_year)

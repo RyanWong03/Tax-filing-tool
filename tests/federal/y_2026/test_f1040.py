@@ -3,11 +3,10 @@ from types import SimpleNamespace
 
 import library
 import tax_context
-from federal.forms import f1040
-from federal.tax_years import y_2026
 
 YEAR = 2026
-TAX_YEAR = y_2026
+TAX_YEAR = library.load_file_module("constants", YEAR)
+form_1040 = library.load_file_module("f1040", YEAR)
 
 # Made-up constants so the math is easy to check by hand and doesn't depend on any tax year.
 # 0% rate up to 100,000. 15% rate up to 400,000. 20% above that.
@@ -67,7 +66,9 @@ def test_no_gains_or_dividends_equals_regular_tax():
     # Regular tax: 10000 + 20% of 50000 = 20000
     context = make_context(150000)
     assert (
-        f1040.compute_qualified_dividends_and_capital_gain_tax_worksheet(context)
+        context.f1040_mod.compute_qualified_dividends_and_capital_gain_tax_worksheet(
+            context
+        )
         == 20000
     )
 
@@ -78,7 +79,9 @@ def test_qualified_dividends_entirely_in_zero_percent_zone():
     # Regular tax on 80000: slot midpoint 80025, 10% = 8002.50 -> 8003. Smaller is 7503.
     context = make_context(80000, qualified_dividends=5000)
     assert (
-        f1040.compute_qualified_dividends_and_capital_gain_tax_worksheet(context)
+        context.f1040_mod.compute_qualified_dividends_and_capital_gain_tax_worksheet(
+            context
+        )
         == 7503
     )
 
@@ -89,7 +92,9 @@ def test_qualified_dividends_straddle_zero_and_fifteen_percent():
     # Tax on the ordinary 80000: 8003. Total 4500 + 8003 = 12503. Regular tax on 130000 is 16000.
     context = make_context(130000, qualified_dividends=50000)
     assert (
-        f1040.compute_qualified_dividends_and_capital_gain_tax_worksheet(context)
+        context.f1040_mod.compute_qualified_dividends_and_capital_gain_tax_worksheet(
+            context
+        )
         == 12503
     )
 
@@ -101,7 +106,9 @@ def test_gains_reach_twenty_percent_zone():
     # Total 15000 + 40000 + 50000 = 105000. Regular tax on 600000 is 120000.
     context = make_context(600000, qualified_dividends=300000)
     assert (
-        f1040.compute_qualified_dividends_and_capital_gain_tax_worksheet(context)
+        context.f1040_mod.compute_qualified_dividends_and_capital_gain_tax_worksheet(
+            context
+        )
         == 105000
     )
 
@@ -110,7 +117,11 @@ def test_not_filing_schedule_d_uses_form_1040_line_7a(tmp_path):
     # No Schedule D, but 1040 line 7a has 2000 (capital gain distributions). Line 3 picks it up.
     # Ordinary part 128000: tax 10000 + 20% of 28000 = 15600. The 2000 is at 15% = 300. Total 15900.
     context = make_context(130000, line_7a=2000)
-    result = f1040.compute_qualified_dividends_and_capital_gain_tax_worksheet(context)
+    result = (
+        context.f1040_mod.compute_qualified_dividends_and_capital_gain_tax_worksheet(
+            context
+        )
+    )
     assert result == 15900
     assert read_saved(tmp_path)["line_3"] == [False, 2000]
 
@@ -125,7 +136,9 @@ def test_filing_schedule_d_uses_smaller_of_long_term_net_and_total(tmp_path):
     context.schedule_d.net_long_term_gain_loss = 30000
     context.schedule_d.line_16 = 20000
     assert (
-        f1040.compute_qualified_dividends_and_capital_gain_tax_worksheet(context)
+        context.f1040_mod.compute_qualified_dividends_and_capital_gain_tax_worksheet(
+            context
+        )
         == 14500
     )
     assert read_saved(tmp_path)["line_3"] == [True, 20000]
@@ -139,7 +152,9 @@ def test_filing_schedule_d_with_total_loss_counts_no_gain(tmp_path):
     context.schedule_d.net_long_term_gain_loss = 5000
     context.schedule_d.line_16 = -1000
     assert (
-        f1040.compute_qualified_dividends_and_capital_gain_tax_worksheet(context)
+        context.f1040_mod.compute_qualified_dividends_and_capital_gain_tax_worksheet(
+            context
+        )
         == 20000
     )
     assert read_saved(tmp_path)["line_3"] == [True, 0]
@@ -152,7 +167,9 @@ def test_filing_schedule_d_with_long_term_loss_counts_no_gain(tmp_path):
     context.schedule_d.net_long_term_gain_loss = -2000
     context.schedule_d.line_16 = 3000
     assert (
-        f1040.compute_qualified_dividends_and_capital_gain_tax_worksheet(context)
+        context.f1040_mod.compute_qualified_dividends_and_capital_gain_tax_worksheet(
+            context
+        )
         == 20000
     )
     assert read_saved(tmp_path)["line_3"] == [True, 0]
@@ -170,7 +187,9 @@ def test_result_is_never_more_than_regular_tax():
     )
     context = make_context(120000, qualified_dividends=100000, constants=low_zero_zone)
     assert (
-        f1040.compute_qualified_dividends_and_capital_gain_tax_worksheet(context)
+        context.f1040_mod.compute_qualified_dividends_and_capital_gain_tax_worksheet(
+            context
+        )
         == 14000
     )
 
@@ -178,7 +197,9 @@ def test_result_is_never_more_than_regular_tax():
 def test_saved_worksheet_every_line(tmp_path):
     # Same situation as the zero/fifteen straddle test, every line checked.
     context = make_context(130000, qualified_dividends=50000)
-    f1040.compute_qualified_dividends_and_capital_gain_tax_worksheet(context)
+    context.f1040_mod.compute_qualified_dividends_and_capital_gain_tax_worksheet(
+        context
+    )
 
     assert read_saved(tmp_path) == {
         "tax_year": YEAR,
@@ -220,7 +241,9 @@ def test_real_constants_dividends_straddle_zero_and_fifteen_percent():
     # Total 3000 + 12520 = 15520. Regular tax on 100000 is 16914.
     context = make_context(100000, qualified_dividends=20000, constants=TAX_YEAR)
     assert (
-        f1040.compute_qualified_dividends_and_capital_gain_tax_worksheet(context)
+        context.f1040_mod.compute_qualified_dividends_and_capital_gain_tax_worksheet(
+            context
+        )
         == 15520
     )
 
@@ -231,7 +254,9 @@ def test_real_constants_dividends_entirely_in_zero_percent_zone():
     # Midpoint 35025: 1192.50 + 12% of 23100 (2772) = 3964.50 -> 3965
     context = make_context(45000, qualified_dividends=10000, constants=TAX_YEAR)
     assert (
-        f1040.compute_qualified_dividends_and_capital_gain_tax_worksheet(context)
+        context.f1040_mod.compute_qualified_dividends_and_capital_gain_tax_worksheet(
+            context
+        )
         == 3965
     )
 
@@ -336,12 +361,12 @@ def type_answers(monkeypatch, answers):
 
 def test_single_w2(monkeypatch):
     type_answers(monkeypatch, ["50000", "6000", "no"])
-    assert f1040.collect_w2() == {"wages": 50000, "w2_federal_tax_withheld": 6000}
+    assert form_1040.collect_w2() == {"wages": 50000, "w2_federal_tax_withheld": 6000}
 
 
 def test_two_w2s_are_added_together(monkeypatch):
     type_answers(monkeypatch, ["50000", "6000", "yes", "20000", "2500", "no"])
-    assert f1040.collect_w2() == {"wages": 70000, "w2_federal_tax_withheld": 8500}
+    assert form_1040.collect_w2() == {"wages": 70000, "w2_federal_tax_withheld": 8500}
 
 
 def test_three_w2s_are_added_together(monkeypatch):
@@ -349,48 +374,48 @@ def test_three_w2s_are_added_together(monkeypatch):
         monkeypatch,
         ["10000", "1000", "yes", "20000", "2000", "yes", "30000", "3000", "no"],
     )
-    assert f1040.collect_w2() == {"wages": 60000, "w2_federal_tax_withheld": 6000}
+    assert form_1040.collect_w2() == {"wages": 60000, "w2_federal_tax_withheld": 6000}
 
 
 def test_totals_are_rounded_to_whole_dollars(monkeypatch):
     # Wages 1000.50 rounds up to 1001. Withholding 100.49 rounds down to 100.
     type_answers(monkeypatch, ["1000.50", "100.49", "no"])
-    assert f1040.collect_w2() == {"wages": 1001, "w2_federal_tax_withheld": 100}
+    assert form_1040.collect_w2() == {"wages": 1001, "w2_federal_tax_withheld": 100}
 
 
 def test_rounding_happens_on_the_total_not_each_form(monkeypatch):
     # 0.40 + 0.40 = 0.80 rounds to 1. If each were rounded first, both would round to 0 and the total would be 0.
     type_answers(monkeypatch, ["10000.40", "0", "yes", "20000.40", "0", "no"])
-    assert f1040.collect_w2() == {"wages": 30001, "w2_federal_tax_withheld": 0}
+    assert form_1040.collect_w2() == {"wages": 30001, "w2_federal_tax_withheld": 0}
 
 
 def test_zero_withholding(monkeypatch):
     type_answers(monkeypatch, ["30000", "0", "no"])
-    assert f1040.collect_w2() == {"wages": 30000, "w2_federal_tax_withheld": 0}
+    assert form_1040.collect_w2() == {"wages": 30000, "w2_federal_tax_withheld": 0}
 
 
 def test_non_numeric_wages_asks_again(monkeypatch):
     type_answers(monkeypatch, ["abc", "50000", "6000", "no"])
-    assert f1040.collect_w2() == {"wages": 50000, "w2_federal_tax_withheld": 6000}
+    assert form_1040.collect_w2() == {"wages": 50000, "w2_federal_tax_withheld": 6000}
 
 
 def test_non_numeric_withholding_asks_again_without_double_counting(monkeypatch):
     # Wages are typed, then the withholding is bad. The form restarts, and the wages must not be counted twice.
     type_answers(monkeypatch, ["50000", "xyz", "50000", "6000", "no"])
-    assert f1040.collect_w2() == {"wages": 50000, "w2_federal_tax_withheld": 6000}
+    assert form_1040.collect_w2() == {"wages": 50000, "w2_federal_tax_withheld": 6000}
 
 
 def test_invalid_yes_no_answer_asks_again(monkeypatch):
     type_answers(monkeypatch, ["50000", "6000", "maybe", "no"])
-    assert f1040.collect_w2() == {"wages": 50000, "w2_federal_tax_withheld": 6000}
+    assert form_1040.collect_w2() == {"wages": 50000, "w2_federal_tax_withheld": 6000}
 
 
 def test_yes_no_answer_ignores_spaces_and_capitals(monkeypatch):
     type_answers(monkeypatch, ["50000", "6000", "  YES ", "10000", "1000", "No"])
-    assert f1040.collect_w2() == {"wages": 60000, "w2_federal_tax_withheld": 7000}
+    assert form_1040.collect_w2() == {"wages": 60000, "w2_federal_tax_withheld": 7000}
 
 
-# Tests for Form 1040 lines 1-15 as produced by f1040.calculate(filing_data).
+# Tests for Form 1040 lines 1-15 as produced by form_1040.calculate(filing_data).
 
 ZERO_PRIOR = {
     "form_1040_line_15": 0,
@@ -416,7 +441,7 @@ def run_calculate(
     apply_estimated_tax_next_year=0,
 ):
     library.save_tax_return(YEAR - 1, ZERO_PRIOR)
-    f1040.calculate(
+    context.f1040_mod.calculate(
         {
             "year": YEAR,
             "wages": wages,

@@ -1,11 +1,11 @@
 import json
 
+import library
 import tax_context
-from federal.forms import schedule_d
-from federal.tax_years import y_2026
 
 YEAR = 2026
-TAX_YEAR = y_2026
+TAX_YEAR = library.load_file_module("constants", YEAR)
+schedule_d = library.load_file_module("schedule_d", YEAR)
 
 
 def read_saved(tmp_path, name):
@@ -1109,7 +1109,7 @@ def test_carryover_worksheet_short_term_loss(tmp_path):
     )  # carryover applied as a loss
 
     saved = json.loads(
-        (tmp_path / "capital_loss_carryover_worksheet_2025.json").read_text()
+        (tmp_path / f"capital_loss_carryover_worksheet_{YEAR}.json").read_text()
     )
     assert saved == {
         "tax_year": 2025,

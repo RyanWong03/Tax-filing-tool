@@ -1,8 +1,16 @@
+import importlib
 import json
 import math
 import os
 
 FED_FORM_DIR = "federal/forms/raw_forms/"
+
+
+def load_file_module(name, tax_year):
+    try:
+        return importlib.import_module(f"federal.forms.y_{tax_year}.{name}")
+    except ImportError:
+        raise ValueError(f"Tax year {tax_year} file {name} is not supported.")
 
 
 # Rounds to the nearest whole dollar. Cents <= 0.49 get dropped, cents >= 0.50 get rounded up.
