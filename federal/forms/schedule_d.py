@@ -732,19 +732,19 @@ def schedule_d_fillout(context):
     # Line 1b
     form.put(9, context.schedule_d.code_a_proceeds_total)
     form.put(10, context.schedule_d.code_a_cost_basis_total)
-    form.put(11, context.schedule_d.code_a_adjustments_total)
+    form.put(11, library.pdf_amount(context.schedule_d.code_a_adjustments_total))
     form.put(12, library.pdf_amount(context.schedule_d.code_a_gain_loss_total))
 
     # Line 1c
     form.put(13, context.schedule_d.code_b_proceeds_total)
     form.put(14, context.schedule_d.code_b_cost_basis_total)
-    form.put(15, context.schedule_d.code_b_adjustments_total)
+    form.put(15, library.pdf_amount(context.schedule_d.code_b_adjustments_total))
     form.put(16, library.pdf_amount(context.schedule_d.code_b_gain_loss_total))
 
     # Line 1d
     form.put(17, context.schedule_d.code_c_proceeds_total)
     form.put(18, context.schedule_d.code_c_cost_basis_total)
-    form.put(19, context.schedule_d.code_c_adjustments_total)
+    form.put(19, library.pdf_amount(context.schedule_d.code_c_adjustments_total))
     form.put(20, library.pdf_amount(context.schedule_d.code_c_gain_loss_total))
 
     # Per aggregate_schedule_d, omitting lines 4 and 5 (fields 21 & 22).
@@ -761,19 +761,19 @@ def schedule_d_fillout(context):
     # Line 8b
     form.put(29, context.schedule_d.code_d_proceeds_total)
     form.put(30, context.schedule_d.code_d_cost_basis_total)
-    form.put(31, context.schedule_d.code_d_adjustments_total)
+    form.put(31, library.pdf_amount(context.schedule_d.code_d_adjustments_total))
     form.put(32, library.pdf_amount(context.schedule_d.code_d_gain_loss_total))
 
     # Line 9
     form.put(33, context.schedule_d.code_e_proceeds_total)
     form.put(34, context.schedule_d.code_e_cost_basis_total)
-    form.put(35, context.schedule_d.code_e_adjustments_total)
+    form.put(35, library.pdf_amount(context.schedule_d.code_e_adjustments_total))
     form.put(36, library.pdf_amount(context.schedule_d.code_e_gain_loss_total))
 
     # Line 10
     form.put(37, context.schedule_d.code_f_proceeds_total)
     form.put(38, context.schedule_d.code_f_cost_basis_total)
-    form.put(39, context.schedule_d.code_f_adjustments_total)
+    form.put(39, library.pdf_amount(context.schedule_d.code_f_adjustments_total))
     form.put(40, library.pdf_amount(context.schedule_d.code_f_gain_loss_total))
 
     # Per aggregate_schedule_d, omitting lines 11 and 12 (fields 41 & 42).
