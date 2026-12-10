@@ -278,6 +278,7 @@ def collect_1099_b_long_term(context):
                         "transaction_code": code.strip().upper(),
                         "payer": payer,
                         "proceeds": proceeds,
+                        "fees": fees,
                         "cost_basis": cost_basis,
                         "corrected_cost_basis": corrected_cost_basis,
                         "cost_basis_correct": cost_basis_correct,
@@ -295,7 +296,6 @@ def collect_1099_b_long_term(context):
                         "date_acquired": date_acquired,
                         "date_sold": date_sold,
                         "proceeds": proceeds,
-                        "fees": fees
                         "cost_basis": cost_basis,
                         "adjustments": adjustments,
                         "adjustment_code": adjustment_codes,
@@ -400,7 +400,10 @@ def handle_adjustment_code_d(transaction, context):
 # there are selling expenses, option premiums, or digital asset transaction costs that aren't reflected on
 # the form or statement by an adjustment to either the proceeds or basis shown
 def handle_adjustment_code_e(transaction, context):
-    pass
+    if transaction["fees"] <= 0:
+        return "", 0
+
+    return "E", -transaction["fees"]
 
 
 # Per IRS Form 8949 instructions:
@@ -601,7 +604,7 @@ def fill_part(context, entries, code, x, part, i):
         form.put(field + 4, entry["cost_basis"])
         if entry["adjustment_code"]:
             form.put(field + 5, entry["adjustment_code"])
-            form.put(field + 6, entry["adjustments"])
+            form.put(field + 6, library.pdf_amount(entry["adjustments"]))
         form.put(field + 7, library.pdf_amount(entry["gain"]))
 
         proceeds_sum += entry["proceeds"]
@@ -614,7 +617,9 @@ def fill_part(context, entries, code, x, part, i):
     form.put(totals, proceeds_sum)
     form.put(totals + 1, cost_basis_sum)
     if adjustments_sum != 0:
-        form.put(totals + 3, adjustments_sum)  # field totals+2 is skipped (code column)
+        form.put(
+            totals + 3, library.pdf_amount(adjustments_sum)
+        )  # field totals+2 is skipped (code column)
     form.put(totals + 4, library.pdf_amount(gain_sum))
 
     form.save(path)
