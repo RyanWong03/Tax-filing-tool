@@ -39,7 +39,7 @@ def add_long_term_sale(context):
         {
             "description": "test",
             "date_acquired": "01/01/2024",
-            "date_sold": "06/01/2025",
+            "date_sold": "06/01/2026",
             "proceeds": 8000,
             "cost_basis": 3000,
             "adjustments": 0,
@@ -231,33 +231,33 @@ def test_saved_worksheet_every_line(tmp_path):
     }
 
 
-# ---------- Real 2025 constants. Expected values are for 2025 and must be redone for 2026. ----------
+# ---------- Real 2026 constants ----------
 
 
 def test_real_constants_dividends_straddle_zero_and_fifteen_percent():
     # Single, income 100000, qualified dividends 20000. Ordinary part is 80000.
-    # 0% zone ends at 48350, so all 80000 is already past it: dividends all at 15% = 3000.
-    # Tax on ordinary 80000 (midpoint 80025): 1192.50 + 4386 + 22% of 31550 (6941) = 12519.50 -> 12520
-    # Total 3000 + 12520 = 15520. Regular tax on 100000 is 16914.
+    # 0% zone ends at 49450, so all 80000 is already past it: dividends all at 15% = 3000.
+    # Tax on ordinary 80000 (midpoint 80025): 1240 + 4560 + 22% of 29625 (6517.50) = 12317.50 -> 12318
+    # Total 3000 + 12318 = 15318. Regular tax on 100000 is 16712.
     context = make_context(100000, qualified_dividends=20000, constants=TAX_YEAR)
     assert (
         context.f1040_mod.compute_qualified_dividends_and_capital_gain_tax_worksheet(
             context
         )
-        == 15520
+        == 15318
     )
 
 
 def test_real_constants_dividends_entirely_in_zero_percent_zone():
-    # Single, income 45000, qualified dividends 10000. Ordinary part is 35000, under the 48350 line.
+    # Single, income 45000, qualified dividends 10000. Ordinary part is 35000, under the 49450 line.
     # All 10000 of dividends fits under the line, so 0% on it. Tax is only on the ordinary 35000.
-    # Midpoint 35025: 1192.50 + 12% of 23100 (2772) = 3964.50 -> 3965
+    # Midpoint 35025: 1240 + 12% of 22625 (2715) = 3955
     context = make_context(45000, qualified_dividends=10000, constants=TAX_YEAR)
     assert (
         context.f1040_mod.compute_qualified_dividends_and_capital_gain_tax_worksheet(
             context
         )
-        == 3965
+        == 3955
     )
 
 
@@ -320,36 +320,37 @@ def test_large_income_no_slot():
     assert library.calculate_income_tax(500000, BRACKETS) == 145000
 
 
-# ---- Real brackets from the year file. Expected values are for 2025 and must be redone for 2026. ----
+# ---- Real 2026 brackets from the year file. ----
 
 
 def test_real_brackets_single_50000():
     # 50000 is in the 50000-50050 slot, midpoint 50025.
-    # 10% of 11925 = 1192.50; 12% of 36550 = 4386; 22% of 1550 = 341 -> 5919.50 -> 5920
-    assert library.calculate_income_tax(50000, TAX_YEAR.TAX_BRACKETS["single"]) == 5920
+    # 10% of 12400 = 1240; 12% of 37625 = 4515 -> 5755
+    assert library.calculate_income_tax(50000, TAX_YEAR.TAX_BRACKETS["single"]) == 5755
 
 
 def test_real_brackets_single_150000():
-    # No slot. 1192.50 + 4386 + 22% of 54875 (12072.50) + 24% of 46650 (11196) = 28847
+    # No slot. 1240 + 12% of 38000 (4560) + 22% of 55300 (12166) + 24% of 44300 (10632) = 28598
     assert (
-        library.calculate_income_tax(150000, TAX_YEAR.TAX_BRACKETS["single"]) == 28847
+        library.calculate_income_tax(150000, TAX_YEAR.TAX_BRACKETS["single"]) == 28598
     )
 
 
 def test_real_brackets_single_700000_reaches_top_bracket():
-    # 1192.50 + 4386 + 12072.50 + 22548 + 17032 + 131538.75 + 37% of 73650 (27250.50) = 216020.25 -> 216020
+    # 1240 + 4560 + 12166 + 24% of 96075 (23058) + 32% of 54450 (17424) + 35% of 384375 (134531.25)
+    # + 37% of 59400 (21978) = 214957.25 -> 214957
     assert (
-        library.calculate_income_tax(700000, TAX_YEAR.TAX_BRACKETS["single"]) == 216020
+        library.calculate_income_tax(700000, TAX_YEAR.TAX_BRACKETS["single"]) == 214957
     )
 
 
 def test_real_brackets_married_filing_jointly_120000():
-    # No slot. 2385 + 12% of 73100 (8772) + 22% of 23050 (5071) = 16228
+    # No slot. 10% of 24800 (2480) + 12% of 76000 (9120) + 22% of 19200 (4224) = 15824
     assert (
         library.calculate_income_tax(
             120000, TAX_YEAR.TAX_BRACKETS["married_filing_jointly"]
         )
-        == 16228
+        == 15824
     )
 
 
@@ -503,7 +504,7 @@ def sale(gain):
     return {
         "description": "test",
         "date_acquired": "01/01/2024",
-        "date_sold": "06/01/2025",
+        "date_sold": "06/01/2026",
         "proceeds": 10000 + gain,
         "cost_basis": 10000,
         "adjustments": 0,
@@ -532,11 +533,11 @@ def test_wages_only():
         "10": 0,
         "11a": 60000,  # 60000 - 0
         "11b": 60000,
-        "12e": 15750,  # single standard deduction
+        "12e": 16100,  # single standard deduction
         "13a": 0,
         "13b": 0,
-        "14": 15750,
-        "15": 44250,  # 60000 - 15750
+        "14": 16100,
+        "15": 43900,  # 60000 - 16100
     }
 
 
@@ -565,11 +566,11 @@ def test_interest_and_dividends_are_added_and_tax_exempt_interest_is_not():
         "10": 0,
         "11a": 61701,
         "11b": 61701,
-        "12e": 15750,
+        "12e": 16100,
         "13a": 0,
         "13b": 0,
-        "14": 15750,
-        "15": 45951,  # 61701 - 15750
+        "14": 16100,
+        "15": 45601,  # 61701 - 16100
     }
 
 
@@ -597,11 +598,11 @@ def test_capital_gains_reach_line_7a_and_total_income():
         "10": 0,
         "11a": 66200,
         "11b": 66200,
-        "12e": 15750,
+        "12e": 16100,
         "13a": 0,
         "13b": 0,
-        "14": 15750,
-        "15": 50450,  # 66200 - 15750
+        "14": 16100,
+        "15": 50100,  # 66200 - 16100
     }
 
 
@@ -617,7 +618,7 @@ def test_capital_loss_is_limited_to_3000_on_line_7a():
     assert context.form_1040.line_9 == 57000  # 60000 - 3000
     assert context.form_1040.line_11a == 57000
     assert context.form_1040.line_11b == 57000
-    assert context.form_1040.line_15 == 41250  # 57000 - 15750
+    assert context.form_1040.line_15 == 40900  # 57000 - 16100
 
 
 def test_qualified_dividends_are_on_line_3a_before_schedule_d_runs():
@@ -638,7 +639,7 @@ def test_qualified_dividends_are_on_line_3a_before_schedule_d_runs():
     assert context.schedule_d.line_22 is True
     assert context.form_1040.line_7a == 4000
     assert context.form_1040.line_9 == 64400  # 60000 + 400 + 4000
-    assert context.form_1040.line_15 == 48650  # 64400 - 15750
+    assert context.form_1040.line_15 == 48300  # 64400 - 16100
 
 
 def test_schedule_d_line_22_is_false_without_qualified_dividends():
@@ -662,8 +663,8 @@ def test_taxable_income_is_never_negative():
 
     assert context.form_1040.line_11a == 10000
     assert context.form_1040.line_11b == 10000
-    assert context.form_1040.line_14 == 15750
-    assert context.form_1040.line_15 == 0  # 10000 - 15750 would be -5750, so it is 0
+    assert context.form_1040.line_14 == 16100
+    assert context.form_1040.line_15 == 0  # 10000 - 16100 would be -6100, so it is 0
 
 
 def test_married_filing_jointly_uses_the_joint_standard_deduction():
@@ -671,9 +672,9 @@ def test_married_filing_jointly_uses_the_joint_standard_deduction():
 
     run_calculate(context, 100000)
 
-    assert context.form_1040.line_12e == 31500
-    assert context.form_1040.line_14 == 31500
-    assert context.form_1040.line_15 == 68500  # 100000 - 31500
+    assert context.form_1040.line_12e == 32200
+    assert context.form_1040.line_14 == 32200
+    assert context.form_1040.line_15 == 67800  # 100000 - 32200
 
 
 def test_no_income_at_all():
@@ -691,25 +692,25 @@ def test_no_income_at_all():
 
 
 def test_tax_on_wages_only_uses_the_tax_table():
-    # Taxable income 44250 (60000 - 15750). Slot 44250-44300, midpoint 44275.
-    # 10% of 11925 = 1192.50; 12% of 32350 = 3882 -> 5074.50 -> 5075
+    # Taxable income 43900 (60000 - 16100). Slot 43900-43950, midpoint 43925.
+    # 10% of 12400 = 1240; 12% of 31525 = 3783 -> 5023
     context = make_1040_context()
 
     run_calculate(context, 60000)
 
-    assert context.form_1040.line_15 == 44250
-    assert context.form_1040.line_16_amt == 5075
+    assert context.form_1040.line_15 == 43900
+    assert context.form_1040.line_16_amt == 5023
     assert context.form_1040.line_16_form_8814 is False
     assert context.form_1040.line_16_form_4972 is False
     assert context.form_1040.line_16_form_misc is False
     assert context.form_1040.line_16_form_misc_value == ""
-    assert context.form_1040.line_24 == 5075
+    assert context.form_1040.line_24 == 5023
 
 
 def test_qualified_dividends_use_the_qualified_dividends_worksheet():
-    # 5000 of ordinary dividends, all qualified. Taxable income 49250 (60000 + 5000 - 15750).
-    # Ordinary part 44250. 4100 of the dividends fills the 0% band (44250 -> 48350), the other 900 is at 15% = 135.
-    # Tax on the ordinary 44250 = 5075. Worksheet total 5210. Tax table on 49250 would be 5755.
+    # 5000 of ordinary dividends, all qualified. Taxable income 48900 (60000 + 5000 - 16100).
+    # Ordinary part 43900. All 5000 of the dividends fits in the 0% band (43900 -> 48900, band ends at 49450).
+    # Tax on the ordinary 43900 = 5023. Worksheet total 5023. Tax table on 48900 would be 5623.
     context = make_1040_context()
     context.schedule_b.dividend_entries.append(
         dividend_entry(ordinary=5000, qualified=5000)
@@ -717,27 +718,27 @@ def test_qualified_dividends_use_the_qualified_dividends_worksheet():
 
     run_calculate(context, 60000)
 
-    assert context.form_1040.line_15 == 49250
-    assert context.form_1040.line_16_amt == 5210
+    assert context.form_1040.line_15 == 48900
+    assert context.form_1040.line_16_amt == 5023
     assert context.form_1040.line_16_form_8814 is False
     assert context.form_1040.line_16_form_4972 is False
     assert context.form_1040.line_16_form_misc is False
     assert context.form_1040.line_16_form_misc_value == ""
-    assert context.form_1040.line_24 == 5210
+    assert context.form_1040.line_24 == 5023
 
 
 def test_long_term_gain_with_line_20_yes_uses_the_qualified_dividends_worksheet():
-    # 8000 long-term gain, no 1099-DIV, so Schedule D line 20 is Yes. Taxable income 52250 (68000 - 15750).
-    # Ordinary part 44250 (tax 5075). 4100 of the gain is at 0%, 3900 at 15% = 585. Total 5660.
-    # Tax table on 52250 would be 6415.
+    # 8000 long-term gain, no 1099-DIV, so Schedule D line 20 is Yes. Taxable income 51900 (68000 - 16100).
+    # Ordinary part 43900 (tax 5023). 5550 of the gain is at 0% (43900 -> 49450), 2450 at 15% = 367.50 -> 368.
+    # Total 5391. Tax table on 51900 would be 6136.
     context = make_1040_context()
     context.form_8949.long_term_entries["D"].append(sale(8000))
 
     run_calculate(context, 60000)
 
     assert context.schedule_d.line_20 is True
-    assert context.form_1040.line_15 == 52250
-    assert context.form_1040.line_16_amt == 5660
+    assert context.form_1040.line_15 == 51900
+    assert context.form_1040.line_16_amt == 5391
     assert context.form_1040.line_16_form_8814 is False
     assert context.form_1040.line_16_form_4972 is False
     assert context.form_1040.line_16_form_misc is False
@@ -746,10 +747,11 @@ def test_long_term_gain_with_line_20_yes_uses_the_qualified_dividends_worksheet(
 
 def test_box_2b_gain_uses_the_schedule_d_tax_worksheet():
     # 9000 long-term sale + 1000 capital gain distributions (500 of it is unrecaptured section 1250 gain, box 2b).
-    # Net long-term 10000 = 7a. Taxable income 54250 (70000 - 15750). Schedule D line 20 is No.
-    # Schedule D Tax Worksheet: the 500 of 1250 gain is taxed as ordinary income, the other 9500 gets the 0%/15%
-    # rates. Line 45 = 885 (15% part) + 5135 (ordinary 44750) = 6020. Tax table on 54250 would be 6855.
-    # The Qualified Dividends worksheet would wrongly give 5960 (it taxes the 1250 gain at 15%).
+    # Net long-term 10000 = 7a. Taxable income 53900 (70000 - 16100). Schedule D line 20 is No.
+    # Schedule D Tax Worksheet: the 500 of 1250 gain is taxed as ordinary income (ordinary part 44400, tax 5083).
+    # The other 9500 gets the 0%/15% rates: 5050 at 0% (44400 -> 49450), 4450 at 15% = 667.50 -> 668.
+    # Line 45 = 668 + 5083 = 5751. Tax table on 53900 would be 6576.
+    # The Qualified Dividends worksheet would wrongly give 5691 (it taxes the 1250 gain at 0%/15%).
     context = make_1040_context()
     context.form_8949.long_term_entries["D"].append(sale(9000))
     box_2b = dividend_entry(ordinary=0, qualified=0, cap_gain_distributions=1000)
@@ -759,20 +761,21 @@ def test_box_2b_gain_uses_the_schedule_d_tax_worksheet():
     run_calculate(context, 60000)
 
     assert context.schedule_d.line_20 is False
-    assert context.form_1040.line_15 == 54250
-    assert context.form_1040.line_16_amt == 6020
+    assert context.form_1040.line_15 == 53900
+    assert context.form_1040.line_16_amt == 5751
     assert context.form_1040.line_16_form_8814 is False
     assert context.form_1040.line_16_form_4972 is False
     assert context.form_1040.line_16_form_misc is False
     assert context.form_1040.line_16_form_misc_value == ""
-    assert context.form_1040.line_24 == 6020
+    assert context.form_1040.line_24 == 5751
 
 
 def test_box_2b_gain_absorbed_by_a_short_term_loss_uses_the_qualified_dividends_worksheet():
     # Same 1250 gain (500), but an 800 short-term loss wipes it out, so Schedule D line 20 is Yes.
-    # Net long-term 10000, net short-term -800, line 16 = 9200 = 7a. Taxable income 53450 (69200 - 15750).
-    # Worksheet line 3 = smaller of net long-term (10000) and line 16 (9200) = 9200. Result 5840.
-    # Tax table would be 6679. The Schedule D Tax Worksheet would wrongly give 5900.
+    # Net long-term 10000, net short-term -800, line 16 = 9200 = 7a. Taxable income 53100 (69200 - 16100).
+    # Worksheet line 3 = smaller of net long-term (10000) and line 16 (9200) = 9200. Ordinary part 43900 (tax 5023).
+    # 5550 at 0%, 3650 at 15% = 547.50 -> 548. Result 5571.
+    # Tax table would be 6400. The Schedule D Tax Worksheet would wrongly give 5631.
     context = make_1040_context()
     context.form_8949.long_term_entries["D"].append(sale(9000))
     context.form_8949.short_term_entries["A"].append(sale(-800))
@@ -783,8 +786,8 @@ def test_box_2b_gain_absorbed_by_a_short_term_loss_uses_the_qualified_dividends_
     run_calculate(context, 60000)
 
     assert context.schedule_d.line_20 is True
-    assert context.form_1040.line_15 == 53450
-    assert context.form_1040.line_16_amt == 5840
+    assert context.form_1040.line_15 == 53100
+    assert context.form_1040.line_16_amt == 5571
     assert context.form_1040.line_16_form_8814 is False
     assert context.form_1040.line_16_form_4972 is False
     assert context.form_1040.line_16_form_misc is False
@@ -793,9 +796,9 @@ def test_box_2b_gain_absorbed_by_a_short_term_loss_uses_the_qualified_dividends_
 
 def test_qualified_dividends_with_no_long_term_gain_use_the_qualified_dividends_worksheet():
     # Short-term gain 6000, long-term loss 2000: Schedule D line 17 is No, so line 22 asks about qualified dividends.
-    # Dividends 400 (250 qualified). Taxable income 48650 (64400 - 15750). Worksheet line 3 = 0 (long-term is a loss).
-    # Ordinary part is 48400, already past the 0% band (it ends at 48350), so all 250 of dividends is at 15% = 37.50.
-    # Tax on ordinary 48400 = 5573. Total 5610.50 -> 5611. Tax table on 48650 would be 5623.
+    # Dividends 400 (250 qualified). Taxable income 48300 (64400 - 16100). Worksheet line 3 = 0 (long-term is a loss).
+    # Ordinary part is 48050, under the 0% band's end (49450), so all 250 of dividends is at 0%.
+    # Tax on ordinary 48050 (midpoint 48075): 1240 + 12% of 35675 (4281) = 5521. Tax table on 48300 would be 5551.
     context = make_1040_context()
     context.form_8949.short_term_entries["A"].append(sale(6000))
     context.form_8949.long_term_entries["D"].append(sale(-2000))
@@ -806,8 +809,8 @@ def test_qualified_dividends_with_no_long_term_gain_use_the_qualified_dividends_
     run_calculate(context, 60000)
 
     assert context.schedule_d.line_22 is True
-    assert context.form_1040.line_15 == 48650
-    assert context.form_1040.line_16_amt == 5611
+    assert context.form_1040.line_15 == 48300
+    assert context.form_1040.line_16_amt == 5521
     assert context.form_1040.line_16_form_8814 is False
     assert context.form_1040.line_16_form_4972 is False
     assert context.form_1040.line_16_form_misc is False
@@ -816,7 +819,7 @@ def test_qualified_dividends_with_no_long_term_gain_use_the_qualified_dividends_
 
 def test_same_sales_without_qualified_dividends_use_the_tax_table():
     # Same as above but none of the dividends are qualified, so Schedule D line 22 is No.
-    # Tax table on 48650: slot 48650-48700, midpoint 48675. 1192.50 + 4386 + 22% of 200 (44) = 5622.50 -> 5623.
+    # Tax table on 48300: slot 48300-48350, midpoint 48325. 1240 + 12% of 35925 (4311) = 5551.
     context = make_1040_context()
     context.form_8949.short_term_entries["A"].append(sale(6000))
     context.form_8949.long_term_entries["D"].append(sale(-2000))
@@ -827,8 +830,8 @@ def test_same_sales_without_qualified_dividends_use_the_tax_table():
     run_calculate(context, 60000)
 
     assert context.schedule_d.line_22 is False
-    assert context.form_1040.line_15 == 48650
-    assert context.form_1040.line_16_amt == 5623
+    assert context.form_1040.line_15 == 48300
+    assert context.form_1040.line_16_amt == 5551
     assert context.form_1040.line_16_form_8814 is False
     assert context.form_1040.line_16_form_4972 is False
     assert context.form_1040.line_16_form_misc is False
@@ -836,7 +839,7 @@ def test_same_sales_without_qualified_dividends_use_the_tax_table():
 
 
 def test_no_taxable_income_means_no_tax():
-    # 10000 wages + 1000 dividends (all qualified) is less than the 15750 standard deduction.
+    # 10000 wages + 1000 dividends (all qualified) is less than the 16100 standard deduction.
     context = make_1040_context()
     context.schedule_b.dividend_entries.append(
         dividend_entry(ordinary=1000, qualified=1000)
@@ -854,19 +857,19 @@ def test_no_taxable_income_means_no_tax():
 
 
 def test_married_filing_jointly_uses_the_joint_brackets():
-    # Taxable income 68500 (100000 - 31500). Slot 68500-68550, midpoint 68525.
-    # 10% of 23850 = 2385; 12% of 44675 = 5361 -> 7746
+    # Taxable income 67800 (100000 - 32200). Slot 67800-67850, midpoint 67825.
+    # 10% of 24800 = 2480; 12% of 43025 = 5163 -> 7643
     context = make_1040_context("married_filing_jointly")
 
     run_calculate(context, 100000)
 
-    assert context.form_1040.line_15 == 68500
-    assert context.form_1040.line_16_amt == 7746
+    assert context.form_1040.line_15 == 67800
+    assert context.form_1040.line_16_amt == 7643
     assert context.form_1040.line_16_form_8814 is False
     assert context.form_1040.line_16_form_4972 is False
     assert context.form_1040.line_16_form_misc is False
     assert context.form_1040.line_16_form_misc_value == ""
-    assert context.form_1040.line_24 == 7746
+    assert context.form_1040.line_24 == 7643
 
 
 def test_lines_17_to_24_add_up():
@@ -1175,12 +1178,12 @@ def test_lines_25_to_33_add_up():
 
 
 def test_total_payments_are_not_limited_to_the_tax_owed():
-    # Withholding of 20000 is more than the 5075 of tax. Line 33 still shows all 20000 (the extra is the refund on 34).
+    # Withholding of 20000 is more than the 5023 of tax. Line 33 still shows all 20000 (the extra is the refund on 34).
     context = make_1040_context()
 
     run_calculate(context, 60000, withheld=20000)
 
-    assert context.form_1040.line_16_amt == 5075
+    assert context.form_1040.line_16_amt == 5023
     assert context.form_1040.line_33 == 20000
 
 
@@ -1194,19 +1197,19 @@ def test_married_filing_jointly_withholding():
 
 
 # ======================= Form 1040 lines 34-38 (user supplies both refund amounts) =======================
-# Wages 60000 -> taxable income 44250 -> tax 5075.
+# Wages 60000 -> taxable income 43900 -> tax 5023.
 
 
 def test_whole_refund_sent_to_taxpayer():
     context = make_1040_context()
 
-    run_calculate(context, 60000, withheld=6000, amount_refunded_to_taxpayer=925)
+    run_calculate(context, 60000, withheld=6000, amount_refunded_to_taxpayer=977)
 
     f = context.form_1040
-    assert f.line_24 == 5075
+    assert f.line_24 == 5023
     assert f.line_33 == 6000
-    assert f.line_34 == 925  # 6000 - 5075 overpaid
-    assert f.line_35a_amt == 925
+    assert f.line_34 == 977  # 6000 - 5023 overpaid
+    assert f.line_35a_amt == 977
     assert f.line_36 == 0
     assert f.line_37 == 0
     assert f.line_38 == 0
@@ -1215,12 +1218,12 @@ def test_whole_refund_sent_to_taxpayer():
 def test_whole_refund_applied_to_next_years_estimated_tax():
     context = make_1040_context()
 
-    run_calculate(context, 60000, withheld=6000, apply_estimated_tax_next_year=925)
+    run_calculate(context, 60000, withheld=6000, apply_estimated_tax_next_year=977)
 
     f = context.form_1040
-    assert f.line_34 == 925
+    assert f.line_34 == 977
     assert f.line_35a_amt == 0
-    assert f.line_36 == 925
+    assert f.line_36 == 977
 
 
 def test_refund_split_between_taxpayer_and_estimated_tax():
@@ -1230,13 +1233,13 @@ def test_refund_split_between_taxpayer_and_estimated_tax():
         context,
         60000,
         withheld=6000,
-        amount_refunded_to_taxpayer=625,
+        amount_refunded_to_taxpayer=677,
         apply_estimated_tax_next_year=300,
     )
 
     f = context.form_1040
-    assert f.line_34 == 925
-    assert f.line_35a_amt == 625
+    assert f.line_34 == 977
+    assert f.line_35a_amt == 677
     assert f.line_36 == 300
     assert f.line_35a_amt + f.line_36 == f.line_34
 
@@ -1251,14 +1254,14 @@ def test_amount_owed_when_withholding_is_less_than_tax():
     assert f.line_34 == 0
     assert f.line_35a_amt == 0
     assert f.line_36 == 0
-    assert f.line_37 == 2075  # 5075 - 3000 owed
+    assert f.line_37 == 2023  # 5023 - 3000 owed
     assert f.line_38 == 0
 
 
 def test_withholding_exactly_equal_to_tax_owes_and_refunds_nothing():
     context = make_1040_context()
 
-    run_calculate(context, 60000, withheld=5075)
+    run_calculate(context, 60000, withheld=5023)
 
     f = context.form_1040
     assert f.line_34 == 0
@@ -1268,20 +1271,20 @@ def test_withholding_exactly_equal_to_tax_owes_and_refunds_nothing():
 
 
 def test_refund_counts_1099_withholding_too():
-    # 5000 from the W-2 + 125 from a 1099-INT = 5125 paid in, tax 5075 -> refund 50.
+    # 5000 from the W-2 + 125 from a 1099-INT = 5125 paid in, tax 5023 -> refund 102.
     context = make_1040_context()
     interest = interest_entry(0)
     interest["federal_tax_withheld"] = 125
     context.schedule_b.interest_entries.append(interest)
 
-    run_calculate(context, 60000, withheld=5000, amount_refunded_to_taxpayer=50)
+    run_calculate(context, 60000, withheld=5000, amount_refunded_to_taxpayer=102)
 
     f = context.form_1040
     assert f.line_25b == 125
     assert f.line_33 == 5125
-    assert f.line_24 == 5075
-    assert f.line_34 == 50
-    assert f.line_35a_amt == 50
+    assert f.line_24 == 5023
+    assert f.line_34 == 102
+    assert f.line_35a_amt == 102
     assert f.line_37 == 0
 
 
@@ -1326,7 +1329,7 @@ def test_refund_amounts_are_ignored_when_there_is_no_refund():
     assert f.line_34 == 0
     assert f.line_35a_amt == 0
     assert f.line_36 == 0
-    assert f.line_37 == 2075
+    assert f.line_37 == 2023
 
 
 def test_line_38_estimated_tax_penalty_is_zero_for_now():
@@ -1339,13 +1342,13 @@ def test_line_38_estimated_tax_penalty_is_zero_for_now():
 
 
 def test_never_a_refund_and_an_amount_owed_at_the_same_time():
-    for withheld in (0, 1000, 5074, 5075, 5076, 9000):
+    for withheld in (0, 1000, 5022, 5023, 5024, 9000):
         context = make_1040_context()
         run_calculate(
             context,
             60000,
             withheld=withheld,
-            amount_refunded_to_taxpayer=max(withheld - 5075, 0),
+            amount_refunded_to_taxpayer=max(withheld - 5023, 0),
         )
         f = context.form_1040
         assert f.line_34 == 0 or f.line_37 == 0, withheld
@@ -1355,12 +1358,12 @@ def test_never_a_refund_and_an_amount_owed_at_the_same_time():
 
 
 def test_married_filing_jointly_refund():
-    # Tax 7746 (see the line 16 MFJ test), withheld 9000 -> refund 1254.
+    # Tax 7643 (see the line 16 MFJ test), withheld 9000 -> refund 1357.
     context = make_1040_context("married_filing_jointly")
 
-    run_calculate(context, 100000, withheld=9000, amount_refunded_to_taxpayer=1254)
+    run_calculate(context, 100000, withheld=9000, amount_refunded_to_taxpayer=1357)
 
     f = context.form_1040
-    assert f.line_34 == 1254
-    assert f.line_35a_amt == 1254
+    assert f.line_34 == 1357
+    assert f.line_35a_amt == 1357
     assert f.line_37 == 0

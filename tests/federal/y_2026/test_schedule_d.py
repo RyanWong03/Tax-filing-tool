@@ -84,8 +84,8 @@ def test_aggregate_single_code_a_entry():
     context.form_8949.short_term_entries["A"].append(
         {
             "description": "5 shares of AAPL",
-            "date_acquired": "01/01/2025",
-            "date_sold": "06/01/2025",
+            "date_acquired": "01/01/2026",
+            "date_sold": "06/01/2026",
             "proceeds": 3000,
             "cost_basis": 2000,
             "adjustments": 0,
@@ -111,8 +111,8 @@ def test_aggregate_multiple_code_a_entries():
     context.form_8949.short_term_entries["A"].append(
         {
             "description": "500 shares of TSLA",
-            "date_acquired": "05/23/2025",
-            "date_sold": "12/31/2025",
+            "date_acquired": "05/23/2026",
+            "date_sold": "12/31/2026",
             "proceeds": 25382.45,
             "cost_basis": 20452,
             "adjustments": 0,
@@ -125,8 +125,8 @@ def test_aggregate_multiple_code_a_entries():
     context.form_8949.short_term_entries["A"].append(
         {
             "description": "138.13 shares of INTC",
-            "date_acquired": "03/12/2025",
-            "date_sold": "09/12/2025",
+            "date_acquired": "03/12/2026",
+            "date_sold": "09/12/2026",
             "proceeds": 6000,
             "cost_basis": 4000,
             "adjustments": 0,
@@ -152,8 +152,8 @@ def test_aggregate_single_code_b_entry():
     context.form_8949.short_term_entries["B"].append(
         {
             "description": "5 shares of AAPL",
-            "date_acquired": "01/01/2025",
-            "date_sold": "06/01/2025",
+            "date_acquired": "01/01/2026",
+            "date_sold": "06/01/2026",
             "proceeds": 3000,
             "cost_basis": 2000,
             "adjustments": 0,
@@ -179,8 +179,8 @@ def test_aggregate_multiple_code_b_entries():
     context.form_8949.short_term_entries["B"].append(
         {
             "description": "500 shares of TSLA",
-            "date_acquired": "05/23/2025",
-            "date_sold": "12/31/2025",
+            "date_acquired": "05/23/2026",
+            "date_sold": "12/31/2026",
             "proceeds": 25382.45,
             "cost_basis": 20452,
             "adjustments": 0,
@@ -193,8 +193,8 @@ def test_aggregate_multiple_code_b_entries():
     context.form_8949.short_term_entries["B"].append(
         {
             "description": "138.13 shares of INTC",
-            "date_acquired": "03/12/2025",
-            "date_sold": "09/12/2025",
+            "date_acquired": "03/12/2026",
+            "date_sold": "09/12/2026",
             "proceeds": 6000,
             "cost_basis": 4000,
             "adjustments": 0,
@@ -220,8 +220,8 @@ def test_aggregate_single_code_c_entry():
     context.form_8949.short_term_entries["C"].append(
         {
             "description": "5 shares of AAPL",
-            "date_acquired": "01/01/2025",
-            "date_sold": "06/01/2025",
+            "date_acquired": "01/01/2026",
+            "date_sold": "06/01/2026",
             "proceeds": 3000,
             "cost_basis": 2000,
             "adjustments": 0,
@@ -247,8 +247,8 @@ def test_aggregate_multiple_code_c_entries():
     context.form_8949.short_term_entries["C"].append(
         {
             "description": "500 shares of TSLA",
-            "date_acquired": "05/23/2025",
-            "date_sold": "12/31/2025",
+            "date_acquired": "05/23/2026",
+            "date_sold": "12/31/2026",
             "proceeds": 25382.45,
             "cost_basis": 20452,
             "adjustments": 0,
@@ -261,8 +261,8 @@ def test_aggregate_multiple_code_c_entries():
     context.form_8949.short_term_entries["C"].append(
         {
             "description": "138.13 shares of INTC",
-            "date_acquired": "03/12/2025",
-            "date_sold": "09/12/2025",
+            "date_acquired": "03/12/2026",
+            "date_sold": "09/12/2026",
             "proceeds": 6000,
             "cost_basis": 4000,
             "adjustments": 0,
@@ -288,8 +288,8 @@ def test_aggregate_single_code_d_entry():
     context.form_8949.long_term_entries["D"].append(
         {
             "description": "55 shares of AMD",
-            "date_acquired": "03/15/2023",
-            "date_sold": "06/01/2025",
+            "date_acquired": "03/15/2024",
+            "date_sold": "06/01/2026",
             "proceeds": 5050,
             "cost_basis": 2033,
             "adjustments": 0,
@@ -315,8 +315,8 @@ def test_aggregate_multiple_code_d_entries():
     context.form_8949.long_term_entries["D"].append(
         {
             "description": "500 shares of TSLA",
-            "date_acquired": "05/23/2020",
-            "date_sold": "12/31/2025",
+            "date_acquired": "05/23/2021",
+            "date_sold": "12/31/2026",
             "proceeds": 25382.45,
             "cost_basis": 20452,
             "adjustments": 0,
@@ -329,8 +329,8 @@ def test_aggregate_multiple_code_d_entries():
     context.form_8949.long_term_entries["D"].append(
         {
             "description": "138.13 shares of INTC",
-            "date_acquired": "03/12/2018",
-            "date_sold": "09/12/2025",
+            "date_acquired": "03/12/2019",
+            "date_sold": "09/12/2026",
             "proceeds": 60000,
             "cost_basis": 40000,
             "adjustments": 0,
@@ -356,8 +356,8 @@ def test_aggregate_single_code_e_entry():
     context.form_8949.long_term_entries["E"].append(
         {
             "description": "55 shares of AMD",
-            "date_acquired": "03/15/2023",
-            "date_sold": "06/01/2025",
+            "date_acquired": "03/15/2024",
+            "date_sold": "06/01/2026",
             "proceeds": 5050,
             "cost_basis": 2033,
             "adjustments": 0,
@@ -383,8 +383,8 @@ def test_aggregate_multiple_code_e_entries():
     context.form_8949.long_term_entries["E"].append(
         {
             "description": "500 shares of TSLA",
-            "date_acquired": "05/23/2020",
-            "date_sold": "12/31/2025",
+            "date_acquired": "05/23/2021",
+            "date_sold": "12/31/2026",
             "proceeds": 25382.45,
             "cost_basis": 20452,
             "adjustments": 0,
@@ -397,8 +397,8 @@ def test_aggregate_multiple_code_e_entries():
     context.form_8949.long_term_entries["E"].append(
         {
             "description": "138.13 shares of INTC",
-            "date_acquired": "03/12/2018",
-            "date_sold": "09/12/2025",
+            "date_acquired": "03/12/2019",
+            "date_sold": "09/12/2026",
             "proceeds": 60000,
             "cost_basis": 40000,
             "adjustments": 0,
@@ -424,8 +424,8 @@ def test_aggregate_single_code_f_entry():
     context.form_8949.long_term_entries["F"].append(
         {
             "description": "55 shares of AMD",
-            "date_acquired": "03/15/2023",
-            "date_sold": "06/01/2025",
+            "date_acquired": "03/15/2024",
+            "date_sold": "06/01/2026",
             "proceeds": 5050,
             "cost_basis": 2033,
             "adjustments": 0,
@@ -451,8 +451,8 @@ def test_aggregate_multiple_code_f_entries():
     context.form_8949.long_term_entries["F"].append(
         {
             "description": "500 shares of TSLA",
-            "date_acquired": "05/23/2020",
-            "date_sold": "12/31/2025",
+            "date_acquired": "05/23/2021",
+            "date_sold": "12/31/2026",
             "proceeds": 25382.45,
             "cost_basis": 20452,
             "adjustments": 0,
@@ -465,8 +465,8 @@ def test_aggregate_multiple_code_f_entries():
     context.form_8949.long_term_entries["F"].append(
         {
             "description": "138.13 shares of INTC",
-            "date_acquired": "03/12/2018",
-            "date_sold": "09/12/2025",
+            "date_acquired": "03/12/2019",
+            "date_sold": "09/12/2026",
             "proceeds": 60000,
             "cost_basis": 40000,
             "adjustments": 0,
@@ -495,8 +495,8 @@ def test_net_short_term_gain_loss_without_loss_carryover():
     context.form_8949.short_term_entries["A"].append(
         {
             "description": "5 shares of AAPL",
-            "date_acquired": "01/01/2025",
-            "date_sold": "06/01/2025",
+            "date_acquired": "01/01/2026",
+            "date_sold": "06/01/2026",
             "proceeds": 3394.24,
             "cost_basis": 5003.39,
             "adjustments": 0,
@@ -510,8 +510,8 @@ def test_net_short_term_gain_loss_without_loss_carryover():
     context.form_8949.short_term_entries["B"].append(
         {
             "description": "500 shares of TSLA",
-            "date_acquired": "05/23/2025",
-            "date_sold": "12/31/2025",
+            "date_acquired": "05/23/2026",
+            "date_sold": "12/31/2026",
             "proceeds": 20452,
             "cost_basis": 20452,
             "adjustments": 0,
@@ -525,8 +525,8 @@ def test_net_short_term_gain_loss_without_loss_carryover():
     context.form_8949.short_term_entries["C"].append(
         {
             "description": "5 shares of AAPL",
-            "date_acquired": "01/01/2025",
-            "date_sold": "06/01/2025",
+            "date_acquired": "01/01/2026",
+            "date_sold": "06/01/2026",
             "proceeds": 3000,
             "cost_basis": 2000,
             "adjustments": 0,
@@ -552,8 +552,8 @@ def test_net_short_term_gain_loss_with_loss_carryover():
     context.form_8949.short_term_entries["A"].append(
         {
             "description": "5 shares of AAPL",
-            "date_acquired": "01/01/2025",
-            "date_sold": "06/01/2025",
+            "date_acquired": "01/01/2026",
+            "date_sold": "06/01/2026",
             "proceeds": 3000,
             "cost_basis": 5000,
             "adjustments": 0,
@@ -567,8 +567,8 @@ def test_net_short_term_gain_loss_with_loss_carryover():
     context.form_8949.short_term_entries["B"].append(
         {
             "description": "500 shares of TSLA",
-            "date_acquired": "05/23/2025",
-            "date_sold": "12/31/2025",
+            "date_acquired": "05/23/2026",
+            "date_sold": "12/31/2026",
             "proceeds": 20452,
             "cost_basis": 20452,
             "adjustments": 0,
@@ -582,8 +582,8 @@ def test_net_short_term_gain_loss_with_loss_carryover():
     context.form_8949.short_term_entries["C"].append(
         {
             "description": "5 shares of AAPL",
-            "date_acquired": "01/01/2025",
-            "date_sold": "06/01/2025",
+            "date_acquired": "01/01/2026",
+            "date_sold": "06/01/2026",
             "proceeds": 3000,
             "cost_basis": 2000,
             "adjustments": 0,
@@ -611,8 +611,8 @@ def test_net_long_term_gain_loss_without_loss_carryover():
     context.form_8949.long_term_entries["D"].append(
         {
             "description": "5 shares of AAPL",
-            "date_acquired": "01/01/2024",
-            "date_sold": "06/01/2025",
+            "date_acquired": "01/01/2025",
+            "date_sold": "06/01/2026",
             "proceeds": 3394.24,
             "cost_basis": 5003.39,
             "adjustments": 0,
@@ -626,8 +626,8 @@ def test_net_long_term_gain_loss_without_loss_carryover():
     context.form_8949.long_term_entries["E"].append(
         {
             "description": "500 shares of TSLA",
-            "date_acquired": "05/23/2024",
-            "date_sold": "12/31/2025",
+            "date_acquired": "05/23/2025",
+            "date_sold": "12/31/2026",
             "proceeds": 20452,
             "cost_basis": 20452,
             "adjustments": 0,
@@ -641,8 +641,8 @@ def test_net_long_term_gain_loss_without_loss_carryover():
     context.form_8949.long_term_entries["F"].append(
         {
             "description": "5 shares of AAPL",
-            "date_acquired": "01/01/2024",
-            "date_sold": "06/01/2025",
+            "date_acquired": "01/01/2025",
+            "date_sold": "06/01/2026",
             "proceeds": 3000,
             "cost_basis": 2000,
             "adjustments": 0,
@@ -668,8 +668,8 @@ def test_net_long_term_gain_loss_with_loss_carryover():
     context.form_8949.long_term_entries["D"].append(
         {
             "description": "5 shares of AAPL",
-            "date_acquired": "01/01/2024",
-            "date_sold": "06/01/2025",
+            "date_acquired": "01/01/2025",
+            "date_sold": "06/01/2026",
             "proceeds": 3000,
             "cost_basis": 5000,
             "adjustments": 0,
@@ -683,8 +683,8 @@ def test_net_long_term_gain_loss_with_loss_carryover():
     context.form_8949.long_term_entries["E"].append(
         {
             "description": "500 shares of TSLA",
-            "date_acquired": "05/23/2024",
-            "date_sold": "12/31/2025",
+            "date_acquired": "05/23/2025",
+            "date_sold": "12/31/2026",
             "proceeds": 20452,
             "cost_basis": 20452,
             "adjustments": 0,
@@ -698,8 +698,8 @@ def test_net_long_term_gain_loss_with_loss_carryover():
     context.form_8949.long_term_entries["F"].append(
         {
             "description": "5 shares of AAPL",
-            "date_acquired": "01/01/2024",
-            "date_sold": "06/01/2025",
+            "date_acquired": "01/01/2025",
+            "date_sold": "06/01/2026",
             "proceeds": 3000,
             "cost_basis": 2000,
             "adjustments": 0,
@@ -727,8 +727,8 @@ def test_net_long_term_gain_loss_includes_capital_gain_distributions():
     context.form_8949.long_term_entries["D"].append(
         {
             "description": "5 shares of AAPL",
-            "date_acquired": "01/01/2024",
-            "date_sold": "06/01/2025",
+            "date_acquired": "01/01/2025",
+            "date_sold": "06/01/2026",
             "proceeds": 3000,
             "cost_basis": 2000,
             "adjustments": 0,
@@ -769,8 +769,8 @@ def test_aggregate_adjustments_all_codes():
     def entry(proceeds, cost_basis, adjustments, gain):
         return {
             "description": "test",
-            "date_acquired": "01/01/2024",
-            "date_sold": "06/01/2025",
+            "date_acquired": "01/01/2025",
+            "date_sold": "06/01/2026",
             "proceeds": proceeds,
             "cost_basis": cost_basis,
             "adjustments": adjustments,
@@ -813,8 +813,8 @@ def test_net_loss_over_limit_is_capped():
     context.form_8949.short_term_entries["A"].append(
         {
             "description": "100 shares of XYZ",
-            "date_acquired": "01/01/2025",
-            "date_sold": "06/01/2025",
+            "date_acquired": "01/01/2026",
+            "date_sold": "06/01/2026",
             "proceeds": 2000,
             "cost_basis": 12000,
             "adjustments": 0,
@@ -842,8 +842,8 @@ def test_net_loss_under_limit_is_not_capped():
     context.form_8949.short_term_entries["A"].append(
         {
             "description": "100 shares of XYZ",
-            "date_acquired": "01/01/2025",
-            "date_sold": "06/01/2025",
+            "date_acquired": "01/01/2026",
+            "date_sold": "06/01/2026",
             "proceeds": 3500,
             "cost_basis": 5000,
             "adjustments": 0,
@@ -871,8 +871,8 @@ def test_net_gain_with_long_term_gain_takes_line_17_yes_path():
     context.form_8949.long_term_entries["D"].append(
         {
             "description": "50 shares of XYZ",
-            "date_acquired": "01/01/2024",
-            "date_sold": "06/01/2025",
+            "date_acquired": "01/01/2025",
+            "date_sold": "06/01/2026",
             "proceeds": 8000,
             "cost_basis": 3000,
             "adjustments": 0,
@@ -907,8 +907,8 @@ def test_net_gain_with_long_term_loss_takes_line_17_no_path():
     context.form_8949.short_term_entries["A"].append(
         {
             "description": "100 shares of ABC",
-            "date_acquired": "01/01/2025",
-            "date_sold": "06/01/2025",
+            "date_acquired": "01/01/2026",
+            "date_sold": "06/01/2026",
             "proceeds": 9000,
             "cost_basis": 3000,
             "adjustments": 0,
@@ -921,8 +921,8 @@ def test_net_gain_with_long_term_loss_takes_line_17_no_path():
     context.form_8949.long_term_entries["D"].append(
         {
             "description": "20 shares of XYZ",
-            "date_acquired": "01/01/2024",
-            "date_sold": "06/01/2025",
+            "date_acquired": "01/01/2025",
+            "date_sold": "06/01/2026",
             "proceeds": 3000,
             "cost_basis": 5000,
             "adjustments": 0,
@@ -957,8 +957,8 @@ def test_line_17_no_path_line_22_yes_when_qualified_dividends():
     context.form_8949.short_term_entries["A"].append(
         {
             "description": "100 shares of ABC",
-            "date_acquired": "01/01/2025",
-            "date_sold": "06/01/2025",
+            "date_acquired": "01/01/2026",
+            "date_sold": "06/01/2026",
             "proceeds": 9000,
             "cost_basis": 3000,
             "adjustments": 0,
@@ -971,8 +971,8 @@ def test_line_17_no_path_line_22_yes_when_qualified_dividends():
     context.form_8949.long_term_entries["D"].append(
         {
             "description": "20 shares of XYZ",
-            "date_acquired": "01/01/2024",
-            "date_sold": "06/01/2025",
+            "date_acquired": "01/01/2025",
+            "date_sold": "06/01/2026",
             "proceeds": 3000,
             "cost_basis": 5000,
             "adjustments": 0,
@@ -996,8 +996,8 @@ def test_filing_schedule_d_required_for_short_term_sale():
     context.form_8949.short_term_entries["A"].append(
         {
             "description": "100 shares of ABC",
-            "date_acquired": "01/01/2025",
-            "date_sold": "06/01/2025",
+            "date_acquired": "01/01/2026",
+            "date_sold": "06/01/2026",
             "proceeds": 9000,
             "cost_basis": 3000,
             "adjustments": 0,
@@ -1016,8 +1016,8 @@ def test_filing_schedule_d_required_for_long_term_sale():
     context.form_8949.long_term_entries["D"].append(
         {
             "description": "20 shares of XYZ",
-            "date_acquired": "01/01/2024",
-            "date_sold": "06/01/2025",
+            "date_acquired": "01/01/2025",
+            "date_sold": "06/01/2026",
             "proceeds": 3000,
             "cost_basis": 5000,
             "adjustments": 0,
@@ -1090,7 +1090,7 @@ def test_carryover_worksheet_not_triggered_with_no_prior_loss(tmp_path):
 
     assert context.schedule_d.short_term_capital_loss_carryover == 0
     assert context.schedule_d.long_term_capital_loss_carryover == 0
-    assert not (tmp_path / "capital_loss_carryover_worksheet_2025.json").exists()
+    assert not (tmp_path / f"capital_loss_carryover_worksheet_{YEAR}.json").exists()
 
 
 def test_carryover_worksheet_short_term_loss(tmp_path):
@@ -1112,7 +1112,7 @@ def test_carryover_worksheet_short_term_loss(tmp_path):
         (tmp_path / f"capital_loss_carryover_worksheet_{YEAR}.json").read_text()
     )
     assert saved == {
-        "tax_year": 2025,
+        "tax_year": YEAR,
         "line_1": 50000,
         "line_2": 3000,
         "line_3": 53000,
@@ -1160,7 +1160,7 @@ def test_small_loss_fully_deducted_has_no_carryover(tmp_path):
 
     assert context.schedule_d.short_term_capital_loss_carryover == 0
     assert context.schedule_d.long_term_capital_loss_carryover == 0
-    assert not (tmp_path / "capital_loss_carryover_worksheet_2025.json").exists()
+    assert not (tmp_path / f"capital_loss_carryover_worksheet_{YEAR}.json").exists()
 
 
 def test_1250_gain_kept_when_nothing_offsets_it():
@@ -1169,8 +1169,8 @@ def test_1250_gain_kept_when_nothing_offsets_it():
     context.form_8949.long_term_entries["D"].append(
         {
             "description": "test",
-            "date_acquired": "01/01/2024",
-            "date_sold": "06/01/2025",
+            "date_acquired": "01/01/2025",
+            "date_sold": "06/01/2026",
             "proceeds": 10000,
             "cost_basis": 5000,
             "adjustments": 0,
@@ -1197,8 +1197,8 @@ def test_1250_gain_reduced_by_short_term_loss():
     context.form_8949.long_term_entries["D"].append(
         {
             "description": "test",
-            "date_acquired": "01/01/2024",
-            "date_sold": "06/01/2025",
+            "date_acquired": "01/01/2025",
+            "date_sold": "06/01/2026",
             "proceeds": 10000,
             "cost_basis": 5000,
             "adjustments": 0,
@@ -1211,8 +1211,8 @@ def test_1250_gain_reduced_by_short_term_loss():
     context.form_8949.short_term_entries["A"].append(
         {
             "description": "test",
-            "date_acquired": "01/01/2025",
-            "date_sold": "06/01/2025",
+            "date_acquired": "01/01/2026",
+            "date_sold": "06/01/2026",
             "proceeds": 10000,
             "cost_basis": 10300,
             "adjustments": 0,
@@ -1237,8 +1237,8 @@ def test_1250_gain_wiped_out_by_larger_short_term_loss():
     context.form_8949.long_term_entries["D"].append(
         {
             "description": "test",
-            "date_acquired": "01/01/2024",
-            "date_sold": "06/01/2025",
+            "date_acquired": "01/01/2025",
+            "date_sold": "06/01/2026",
             "proceeds": 10000,
             "cost_basis": 5000,
             "adjustments": 0,
@@ -1251,8 +1251,8 @@ def test_1250_gain_wiped_out_by_larger_short_term_loss():
     context.form_8949.short_term_entries["A"].append(
         {
             "description": "test",
-            "date_acquired": "01/01/2025",
-            "date_sold": "06/01/2025",
+            "date_acquired": "01/01/2026",
+            "date_sold": "06/01/2026",
             "proceeds": 10000,
             "cost_basis": 11500,
             "adjustments": 0,
@@ -1279,8 +1279,8 @@ def test_1250_gain_reduced_by_long_term_carryover():
     context.form_8949.long_term_entries["D"].append(
         {
             "description": "test",
-            "date_acquired": "01/01/2024",
-            "date_sold": "06/01/2025",
+            "date_acquired": "01/01/2025",
+            "date_sold": "06/01/2026",
             "proceeds": 10000,
             "cost_basis": 5000,
             "adjustments": 0,
@@ -1306,8 +1306,8 @@ def test_1250_worksheet_skipped_when_no_net_long_term_gain():
     context.form_8949.short_term_entries["A"].append(
         {
             "description": "test",
-            "date_acquired": "01/01/2025",
-            "date_sold": "06/01/2025",
+            "date_acquired": "01/01/2026",
+            "date_sold": "06/01/2026",
             "proceeds": 10000,
             "cost_basis": 5000,
             "adjustments": 0,
@@ -1320,8 +1320,8 @@ def test_1250_worksheet_skipped_when_no_net_long_term_gain():
     context.form_8949.long_term_entries["D"].append(
         {
             "description": "test",
-            "date_acquired": "01/01/2024",
-            "date_sold": "06/01/2025",
+            "date_acquired": "01/01/2025",
+            "date_sold": "06/01/2026",
             "proceeds": 10000,
             "cost_basis": 12000,
             "adjustments": 0,
@@ -1541,7 +1541,7 @@ def test_a_typical_1250_with_qualified_dividends(tmp_path):
     # 1250 gain lands entirely in the ordinary brackets (line 39 is 0), so no 25% tax.
     result = run_worksheet(80000, 2000, 10000, 0, 1000)
 
-    assert result == 11750
+    assert result == 11548
     saved = read_saved(tmp_path, "schedule_d_tax_worksheet")
     check_lines(
         saved,
@@ -1560,9 +1560,9 @@ def test_a_typical_1250_with_qualified_dividends(tmp_path):
             12: 1000,  # smaller of line 9 and line 11
             13: 11000,  # line 10 12000 - line 12 1000
             14: 69000,
-            15: 48350,
-            16: 48350,
-            17: 48350,
+            15: 49450,
+            16: 49450,
+            17: 49450,
             18: 68000,
             19: 80000,
             20: 69000,
@@ -1571,7 +1571,7 @@ def test_a_typical_1250_with_qualified_dividends(tmp_path):
             23: 11000,
             24: 0,
             25: 11000,
-            26: 533400,
+            26: 545500,
             27: 80000,
             28: 69000,
             29: 11000,
@@ -1586,10 +1586,10 @@ def test_a_typical_1250_with_qualified_dividends(tmp_path):
             38: 1000,
             39: 0,  # 1250 gain fits under the ordinary brackets
             40: 0,
-            44: 10100,  # tax on 69000 (slot 69000-69050, midpoint 69025): 10099.50 -> 10100
-            45: 11750,
-            46: 12520,  # tax on 80000 (midpoint 80025): 12519.50 -> 12520
-            47: 11750,  # smaller of 45 and 46
+            44: 9898,  # tax on 69000 (slot 69000-69050, midpoint 69025): 9897.50 -> 9898
+            45: 11548,
+            46: 12318,  # tax on 80000 (midpoint 80025): 12317.50 -> 12318
+            47: 11548,  # smaller of 45 and 46
         },
         skipped=[41, 42, 43],
     )
@@ -1600,7 +1600,7 @@ def test_b_1250_gain_taxed_at_25_percent(tmp_path):
     # so line 39 is positive and line 40 (25%) is used.
     result = run_worksheet(250000, 0, 20000, 0, 5000)
 
-    assert result == 54163
+    assert result == 53556
     saved = read_saved(tmp_path, "schedule_d_tax_worksheet")
     check_lines(
         saved,
@@ -1619,18 +1619,18 @@ def test_b_1250_gain_taxed_at_25_percent(tmp_path):
             12: 5000,
             13: 15000,
             14: 235000,
-            15: 48350,
-            16: 48350,
-            17: 48350,
+            15: 49450,
+            16: 49450,
+            17: 49450,
             18: 230000,
-            19: 197300,  # smaller of 250000 and 197300
-            20: 197300,
+            19: 201775,  # smaller of 250000 and 201775
+            20: 201775,
             21: 230000,
             22: 0,
             23: 15000,
             24: 0,
             25: 15000,
-            26: 533400,
+            26: 545500,
             27: 250000,
             28: 230000,
             29: 20000,
@@ -1645,20 +1645,20 @@ def test_b_1250_gain_taxed_at_25_percent(tmp_path):
             38: 0,
             39: 5000,  # all 5000 of the 1250 gain is taxed at 25%
             40: 1250,  # 25% of 5000
-            44: 50663,  # tax on 230000, from the brackets (no slot over 100k)
-            45: 54163,
-            46: 57063,  # tax on 250000
-            47: 54163,  # smaller of 45 and 46
+            44: 50056,  # tax on 230000, from the brackets (no slot over 100k)
+            45: 53556,
+            46: 56456,  # tax on 250000
+            47: 53556,  # smaller of 45 and 46
         },
         skipped=[41, 42, 43],
     )
 
 
 def test_c_gain_reaches_the_20_percent_band(tmp_path):
-    # Income over $533,400: part of the gain is taxed at 20% (lines 33 and 34).
+    # Income over $545,500: part of the gain is taxed at 20% (lines 33 and 34).
     result = run_worksheet(700000, 0, 100000, 0, 10000)
 
-    assert result == 200047
+    assert result == 199269
     saved = read_saved(tmp_path, "schedule_d_tax_worksheet")
     check_lines(
         saved,
@@ -1677,21 +1677,21 @@ def test_c_gain_reaches_the_20_percent_band(tmp_path):
             12: 10000,
             13: 90000,
             14: 610000,
-            15: 48350,
-            16: 48350,
-            17: 48350,
+            15: 49450,
+            16: 49450,
+            17: 49450,
             18: 600000,
-            19: 197300,
-            20: 197300,
+            19: 201775,
+            20: 201775,
             21: 600000,
             22: 0,
             23: 90000,
             24: 0,
             25: 90000,
-            26: 533400,
-            27: 533400,
+            26: 545500,
+            27: 545500,
             28: 600000,
-            29: 0,  # 533400 - 600000, floored at 0, so nothing is left in the 15% band
+            29: 0,  # 545500 - 600000, floored at 0, so nothing is left in the 15% band
             30: 0,
             31: 0,
             32: 0,
@@ -1703,10 +1703,10 @@ def test_c_gain_reaches_the_20_percent_band(tmp_path):
             38: 0,
             39: 10000,
             40: 2500,  # 25% of 10000
-            44: 179547,  # tax on 600000: 179547.25 -> 179547
-            45: 200047,
-            46: 216020,  # tax on 700000: 216020.25 -> 216020
-            47: 200047,  # smaller of 45 and 46
+            44: 178769,  # tax on 600000: 178769.25 -> 178769
+            45: 199269,
+            46: 214957,  # tax on 700000: 214957.25 -> 214957
+            47: 199269,  # smaller of 45 and 46
         },
         skipped=[41, 42, 43],
     )
@@ -1716,7 +1716,7 @@ def test_h_short_term_loss_reduces_line_7(tmp_path):
     # A short-term loss makes Schedule D line 16 smaller than line 15, so line 7 takes line 16.
     result = run_worksheet(80000, 0, 20000, -5000, 1000)
 
-    assert result == 11540
+    assert result == 11338
     saved = read_saved(tmp_path, "schedule_d_tax_worksheet")
     check_lines(
         saved,
@@ -1735,9 +1735,9 @@ def test_h_short_term_loss_reduces_line_7(tmp_path):
             12: 1000,
             13: 14000,  # 15000 - 1000
             14: 66000,
-            15: 48350,
-            16: 48350,
-            17: 48350,
+            15: 49450,
+            16: 49450,
+            17: 49450,
             18: 65000,
             19: 80000,
             20: 66000,
@@ -1746,7 +1746,7 @@ def test_h_short_term_loss_reduces_line_7(tmp_path):
             23: 14000,
             24: 0,
             25: 14000,
-            26: 533400,
+            26: 545500,
             27: 80000,
             28: 66000,
             29: 14000,
@@ -1761,10 +1761,10 @@ def test_h_short_term_loss_reduces_line_7(tmp_path):
             38: 1000,
             39: 0,
             40: 0,
-            44: 9440,  # tax on 66000 (slot 66000-66050, midpoint 66025): 9439.50 -> 9440
-            45: 11540,
-            46: 12520,
-            47: 11540,  # smaller of 45 and 46
+            44: 9238,  # tax on 66000 (slot 66000-66050, midpoint 66025): 9237.50 -> 9238
+            45: 11338,
+            46: 12318,
+            47: 11338,  # smaller of 45 and 46
         },
         skipped=[41, 42, 43],
     )
@@ -1774,7 +1774,7 @@ def test_i_1250_gain_bigger_than_line_9(tmp_path):
     # 1250 gain (5000) is larger than line 9 (2000), so line 12 is capped at line 9 and the rest is taxed as ordinary.
     result = run_worksheet(80000, 0, 3000, -1000, 5000)
 
-    assert result == 12520
+    assert result == 12318
     saved = read_saved(tmp_path, "schedule_d_tax_worksheet")
     check_lines(
         saved,
@@ -1793,9 +1793,9 @@ def test_i_1250_gain_bigger_than_line_9(tmp_path):
             12: 2000,  # smaller of line 9 (2000) and line 11 (5000)
             13: 0,  # line 10 2000 - line 12 2000 = 0
             14: 80000,
-            15: 48350,
-            16: 48350,
-            17: 48350,
+            15: 49450,
+            16: 49450,
+            17: 49450,
             18: 78000,
             19: 80000,
             20: 80000,
@@ -1804,7 +1804,7 @@ def test_i_1250_gain_bigger_than_line_9(tmp_path):
             23: 0,  # nothing left for the 15% and 20% bands
             24: 0,
             25: 0,
-            26: 533400,
+            26: 545500,
             27: 80000,
             28: 80000,
             29: 0,
@@ -1819,21 +1819,21 @@ def test_i_1250_gain_bigger_than_line_9(tmp_path):
             38: 2000,
             39: 0,
             40: 0,
-            44: 12520,
-            45: 12520,
-            46: 12520,
-            47: 12520,  # equals regular tax, since no gain is taxed at a lower rate
+            44: 12318,
+            45: 12318,
+            46: 12318,
+            47: 12318,  # equals regular tax, since no gain is taxed at a lower rate
         },
         skipped=[41, 42, 43],
     )
 
 
 def test_f_income_under_the_0_percent_limit_skips_to_line_44(tmp_path):
-    # Line 1 (30000) equals line 16 (the smaller of line 1 and 48350), so lines 23-43 are skipped.
+    # Line 1 (30000) equals line 16 (the smaller of line 1 and 49450), so lines 23-43 are skipped.
     # The gain is taxed at 0%: line 22 = 4000 of it, the other 26000 is taxed from the table.
     result = run_worksheet(30000, 0, 5000, 0, 1000)
 
-    assert result == 2885
+    assert result == 2875
     saved = read_saved(tmp_path, "schedule_d_tax_worksheet")
     check_lines(
         saved,
@@ -1852,7 +1852,7 @@ def test_f_income_under_the_0_percent_limit_skips_to_line_44(tmp_path):
             12: 1000,
             13: 4000,
             14: 26000,
-            15: 48350,
+            15: 49450,
             16: 30000,
             17: 26000,
             18: 25000,
@@ -1860,10 +1860,10 @@ def test_f_income_under_the_0_percent_limit_skips_to_line_44(tmp_path):
             20: 26000,
             21: 26000,
             22: 4000,  # taxed at 0%
-            44: 2885,  # tax on 26000 (slot 26000-26050, midpoint 26025): 2884.50 -> 2885
-            45: 2885,
-            46: 3365,  # tax on 30000 (midpoint 30025): 3364.50 -> 3365
-            47: 2885,  # smaller of 45 and 46
+            44: 2875,  # tax on 26000 (slot 26000-26050, midpoint 26025): 2875
+            45: 2875,
+            46: 3355,  # tax on 30000 (midpoint 30025): 3355
+            47: 2875,  # smaller of 45 and 46
         },
         skipped=[
             23,
@@ -1892,11 +1892,11 @@ def test_f_income_under_the_0_percent_limit_skips_to_line_44(tmp_path):
 
 
 def test_g_everything_in_the_0_and_15_percent_bands_skips_to_line_44(tmp_path):
-    # Line 1 (60010) equals line 32 (line 24 + line 30 = 48350 + 11660), so lines 33-43 are skipped,
+    # Line 1 (60010) equals line 32 (line 24 + line 30 = 49450 + 10560), so lines 33-43 are skipped,
     # including the 25% calculation on the 1250 gain.
     result = run_worksheet(60010, 0, 70000, 0, 2000)
 
-    assert result == 1749
+    assert result == 1584
     saved = read_saved(tmp_path, "schedule_d_tax_worksheet")
     check_lines(
         saved,
@@ -1915,28 +1915,28 @@ def test_g_everything_in_the_0_and_15_percent_bands_skips_to_line_44(tmp_path):
             12: 2000,
             13: 68000,
             14: 0,
-            15: 48350,
-            16: 48350,
+            15: 49450,
+            16: 49450,
             17: 0,
             18: 0,
             19: 60010,
             20: 0,
             21: 0,
-            22: 48350,  # taxed at 0%
+            22: 49450,  # taxed at 0%
             23: 60010,
-            24: 48350,
-            25: 11660,
-            26: 533400,
+            24: 49450,
+            25: 10560,
+            26: 545500,
             27: 60010,
-            28: 48350,
-            29: 11660,
-            30: 11660,  # 15% band
-            31: 1749,  # 15% of 11660
+            28: 49450,
+            29: 10560,
+            30: 10560,  # 15% band
+            31: 1584,  # 15% of 10560
             32: 60010,  # equals line 1
             44: 0,  # nothing left to tax as ordinary income
-            45: 1749,
-            46: 8120,  # tax on 60010 (midpoint 60025): 8119.50 -> 8120
-            47: 1749,  # smaller of 45 and 46
+            45: 1584,
+            46: 7918,  # tax on 60010 (midpoint 60025): 7917.50 -> 7918
+            47: 1584,  # smaller of 45 and 46
         },
         skipped=[33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43],
     )
