@@ -5,11 +5,13 @@ import os
 import library
 import main
 import tax_context
-from federal.forms import form_8949, schedule_b, schedule_d
-from federal.tax_years import y_2025
 
 YEAR = 2025
-TAX_YEAR = y_2025
+TAX_YEAR = library.load_file_module("constants", YEAR)
+
+form_8949 = library.load_file_module("f8949", YEAR)
+schedule_b = library.load_file_module("schedule_b", YEAR)
+schedule_d = library.load_file_module("schedule_d", YEAR)
 
 # These tests run the whole path: typed answers -> stored entries -> Schedule B and D totals.
 # They catch a mismatch between what the entry code stores and what the math code reads.

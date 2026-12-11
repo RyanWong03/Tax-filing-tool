@@ -475,7 +475,9 @@ def load_basis_adjustment_worksheet(context, worksheet_number):
 
 
 def basis_adjustment_worksheet_fillout(context, worksheet_number):
-    form = form_fillout.Form(f"{library.FED_FORM_DIR}f_basis_adjustment_worksheet.pdf")
+    form = form_fillout.Form(
+        f"{library.FED_FORM_DIR}{context.tax_year}/f_basis_adjustment_worksheet.pdf"
+    )
     basis_adjustment_worksheet = load_basis_adjustment_worksheet(
         context, worksheet_number
     )
@@ -555,7 +557,7 @@ def load_accrual_market_discount_adjustment_worksheet(context, worksheet_number)
 
 def accrual_market_discount_adjustment_worksheet_fillout(context, worksheet_number):
     form = form_fillout.Form(
-        f"{library.FED_FORM_DIR}f_accrual_market_discount_adjustment_worksheet.pdf"
+        f"{library.FED_FORM_DIR}{context.tax_year}/f_accrual_market_discount_adjustment_worksheet.pdf"
     )
     accrual_market_discount_adjustment_worksheet = (
         load_accrual_market_discount_adjustment_worksheet(context, worksheet_number)
@@ -583,7 +585,11 @@ def fill_part(context, entries, code, x, part, i):
     """Fills one page (up to 11 rows) of Part I or Part II. Short-term and long-term
     for the same i/x share one physical sheet, so reuse the page if it already exists."""
     path = page_path(context, i, x)
-    source = path if os.path.exists(path) else f"{library.FED_FORM_DIR}f8949.pdf"
+    source = (
+        path
+        if os.path.exists(path)
+        else f"{library.FED_FORM_DIR}{context.tax_year}/f8949.pdf"
+    )
     form = form_fillout.Form(source)
 
     form.put(part["checkboxes"][code], True)

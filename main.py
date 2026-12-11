@@ -1,20 +1,8 @@
-import importlib
 import os
 import shutil
 
-import federal.forms.f1040
-import federal.forms.form_8949
-import federal.forms.schedule_b
 import library
 import tax_context
-
-
-def load_year(year):
-    try:
-        module = importlib.import_module(f"federal.tax_years.y_{year}")
-        return module
-    except ImportError:
-        raise ValueError(f"Tax year {year} is not supported.")
 
 
 def main():
@@ -23,7 +11,7 @@ def main():
     while True:
         try:
             year = int(input("Enter the tax year you are filing for (e.g., 2026): "))
-            tax_year = load_year(year)
+            tax_year = library.load_file_module("constants", year)
             break
         except ValueError:
             print("Invalid tax year. Please try again.")
@@ -45,7 +33,7 @@ def main():
 
     clear_output_dir(context)
 
-    w2_data = federal.forms.f1040.collect_w2()
+    w2_data = context.f1040_mod.collect_w2()
 
     wages = w2_data["wages"]
     w2_federal_tax_withheld = w2_data["w2_federal_tax_withheld"]
@@ -59,11 +47,11 @@ def main():
         "apply_estimated_tax_next_year": 0,
     }
 
-    federal.forms.schedule_b.collect_1099_int(context)
-    federal.forms.schedule_b.collect_1099_div(context)
-    federal.forms.form_8949.collect_1099_b_short_term(context)
-    federal.forms.form_8949.collect_1099_b_long_term(context)
-    federal.forms.f1040.calculate(filing_data)
+    context.schedule_b_mod.collect_1099_int(context)
+    context.schedule_b_mod.collect_1099_div(context)
+    context.f8949_mod.collect_1099_b_short_term(context)
+    context.f8949_mod.collect_1099_b_long_term(context)
+    context.f1040_mod.calculate(filing_data)
 
     refund = context.form_1040.line_34
     if refund > 0:
@@ -100,10 +88,10 @@ def main():
 
         # Calling calculate a second time just for refund and estimated tax.
         # Not sure if best way but for now, will suffice.
-        federal.forms.f1040.calculate(filing_data)
+        context.f1040_mod.calculate(filing_data)
 
-    federal.forms.f1040.save_current_year_return(context)
-    federal.forms.f1040.print_summary(context)
+    context.f1040_mod.save_current_year_return(context)
+    context.f1040_mod.print_summary(context)
     fill_out_forms(context)
 
 
@@ -111,13 +99,13 @@ def main():
 # Arguments:
 #   context: The tax context object containing the current tax year and other relevant information.
 def fill_out_forms(context):
-    if federal.forms.schedule_b.is_filing_schedule_b(context):
-        federal.forms.schedule_b.schedule_b_fillout(context)
+    if context.schedule_b_mod.is_filing_schedule_b(context):
+        context.schedule_b_mod.schedule_b_fillout(context)
 
-    federal.forms.form_8949.form_8949_fillout(context)
+    context.f8949_mod.form_8949_fillout(context)
 
-    if federal.forms.schedule_d.is_filing_schedule_d(context):
-        federal.forms.schedule_d.schedule_d_fillout(context)
+    if context.schedule_d_mod.is_filing_schedule_d(context):
+        context.schedule_d_mod.schedule_d_fillout(context)
 
 
 # Delete last run's output before filling anything, so each run starts from an empty folder

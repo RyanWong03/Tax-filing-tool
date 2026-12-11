@@ -1,7 +1,8 @@
+import library
 import tax_context
-from federal.forms import schedule_b
 
 YEAR = 2025
+form_8949 = library.load_file_module("f8949", YEAR)
 
 
 def type_answers(monkeypatch, answers):
@@ -29,7 +30,7 @@ def test_int_no_forms(monkeypatch):
     context = tax_context.tax_context(YEAR)
     type_answers(monkeypatch, ["n"])
 
-    schedule_b.collect_1099_int(context)
+    context.schedule_b_mod.collect_1099_int(context)
 
     assert context.schedule_b.interest_entries == []
 
@@ -41,7 +42,7 @@ def test_int_single_form(monkeypatch):
         [""] + int_form("Chase", "1000.50", "25", "300", "50", "10") + ["no"],
     )
 
-    schedule_b.collect_1099_int(context)
+    context.schedule_b_mod.collect_1099_int(context)
 
     assert context.schedule_b.interest_entries == [
         {
@@ -66,7 +67,7 @@ def test_int_whole_dollar_boxes_are_rounded_and_interest_is_kept_exact(monkeypat
         + ["no"],
     )
 
-    schedule_b.collect_1099_int(context)
+    context.schedule_b_mod.collect_1099_int(context)
 
     entry = context.schedule_b.interest_entries[0]
     assert entry["amount"] == 1000.55
@@ -80,7 +81,7 @@ def test_int_payer_name_is_trimmed(monkeypatch):
     context = tax_context.tax_context(YEAR)
     type_answers(monkeypatch, [""] + int_form("  Chase  ") + ["no"])
 
-    schedule_b.collect_1099_int(context)
+    context.schedule_b_mod.collect_1099_int(context)
 
     assert context.schedule_b.interest_entries[0]["payer"] == "Chase"
 
@@ -92,7 +93,7 @@ def test_int_two_forms(monkeypatch):
         [""] + int_form("Chase", "1000") + ["yes"] + int_form("Ally", "500") + ["no"],
     )
 
-    schedule_b.collect_1099_int(context)
+    context.schedule_b_mod.collect_1099_int(context)
 
     entries = context.schedule_b.interest_entries
     assert [(e["payer"], e["amount"]) for e in entries] == [
@@ -107,7 +108,7 @@ def test_int_bad_number_asks_the_form_again(monkeypatch):
         monkeypatch, [""] + ["Chase", "abc"] + int_form("Chase", "1000") + ["no"]
     )
 
-    schedule_b.collect_1099_int(context)
+    context.schedule_b_mod.collect_1099_int(context)
 
     assert len(context.schedule_b.interest_entries) == 1
     assert context.schedule_b.interest_entries[0]["amount"] == 1000
@@ -117,7 +118,7 @@ def test_int_invalid_yes_no_asks_again(monkeypatch):
     context = tax_context.tax_context(YEAR)
     type_answers(monkeypatch, [""] + int_form() + ["maybe", "no"])
 
-    schedule_b.collect_1099_int(context)
+    context.schedule_b_mod.collect_1099_int(context)
 
     assert len(context.schedule_b.interest_entries) == 1
 
@@ -129,7 +130,7 @@ def test_div_no_forms(monkeypatch):
     context = tax_context.tax_context(YEAR)
     type_answers(monkeypatch, ["n"])
 
-    schedule_b.collect_1099_div(context)
+    context.schedule_b_mod.collect_1099_div(context)
 
     assert context.schedule_b.dividend_entries == []
 
@@ -141,7 +142,7 @@ def test_div_single_form(monkeypatch):
         [""] + div_form("Fidelity", "400", "250", "100", "50", "10", "20") + ["no"],
     )
 
-    schedule_b.collect_1099_div(context)
+    context.schedule_b_mod.collect_1099_div(context)
 
     assert context.schedule_b.dividend_entries == [
         {
@@ -165,7 +166,7 @@ def test_div_every_box_is_rounded_to_whole_dollars(monkeypatch):
         + ["no"],
     )
 
-    schedule_b.collect_1099_div(context)
+    context.schedule_b_mod.collect_1099_div(context)
 
     entry = context.schedule_b.dividend_entries[0]
     assert entry["ordinary_dividends"] == 401
@@ -187,7 +188,7 @@ def test_div_two_forms(monkeypatch):
         + ["no"],
     )
 
-    schedule_b.collect_1099_div(context)
+    context.schedule_b_mod.collect_1099_div(context)
 
     entries = context.schedule_b.dividend_entries
     assert [(e["payer"], e["ordinary_dividends"]) for e in entries] == [
@@ -202,7 +203,7 @@ def test_div_bad_number_asks_the_form_again(monkeypatch):
         monkeypatch, [""] + ["Fidelity", "abc"] + div_form("Fidelity", "400") + ["no"]
     )
 
-    schedule_b.collect_1099_div(context)
+    context.schedule_b_mod.collect_1099_div(context)
 
     assert len(context.schedule_b.dividend_entries) == 1
     assert context.schedule_b.dividend_entries[0]["ordinary_dividends"] == 400
@@ -212,6 +213,6 @@ def test_div_invalid_yes_no_asks_again(monkeypatch):
     context = tax_context.tax_context(YEAR)
     type_answers(monkeypatch, [""] + div_form() + ["maybe", "no"])
 
-    schedule_b.collect_1099_div(context)
+    context.schedule_b_mod.collect_1099_div(context)
 
     assert len(context.schedule_b.dividend_entries) == 1

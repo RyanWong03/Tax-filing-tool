@@ -583,7 +583,7 @@ def is_filing_schedule_d(context):
 
 def capital_loss_carryover_worksheet_fillout(context):
     form = form_fillout.Form(
-        f"{library.FED_FORM_DIR}f_capital_loss_carryover_worksheet.pdf"
+        f"{library.FED_FORM_DIR}{context.tax_year}/f_capital_loss_carryover_worksheet.pdf"
     )
     capital_loss_carryover_worksheet = load_capital_loss_carryover_worksheet(context)
 
@@ -613,7 +613,7 @@ def capital_loss_carryover_worksheet_fillout(context):
 # This form is scuffed since there are extra stray fields that got added to this form so the numbering is slightly off.
 def unrecaptured_section_1250_gain_worksheet_fillout(context):
     form = form_fillout.Form(
-        f"{library.FED_FORM_DIR}f_unrecaptured_section_1250_gain_worksheet.pdf"
+        f"{library.FED_FORM_DIR}{context.tax_year}/f_unrecaptured_section_1250_gain_worksheet.pdf"
     )
     unrecaptured_section_1250_gain_worksheet = (
         load_unrecaptured_section_1250_gain_worksheet(context)
@@ -653,7 +653,9 @@ def unrecaptured_section_1250_gain_worksheet_fillout(context):
 
 # Like unrecaptured section 1250 gain worksheet, this is scuffed since extra stray fields got added.
 def schedule_d_tax_worksheet_fillout(context):
-    form = form_fillout.Form(f"{library.FED_FORM_DIR}f_schedule_d_tax_worksheet.pdf")
+    form = form_fillout.Form(
+        f"{library.FED_FORM_DIR}{context.tax_year}/f_schedule_d_tax_worksheet.pdf"
+    )
     worksheet = load_schedule_d_tax_worksheet(context)
 
     form.put(1, library.pdf_amount(worksheet["line_1"]))
@@ -719,7 +721,7 @@ def schedule_d_tax_worksheet_fillout(context):
 
 
 def schedule_d_fillout(context):
-    form = form_fillout.Form(f"{library.FED_FORM_DIR}f1040sd.pdf")
+    form = form_fillout.Form(f"{library.FED_FORM_DIR}{context.tax_year}/f1040sd.pdf")
 
     # QOF's
     if context.schedule_d.disposal_qof is True:

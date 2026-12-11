@@ -1,9 +1,10 @@
+import library
 import tax_context
-from federal.forms import schedule_b
-from federal.tax_years import y_2026
 
 YEAR = 2026
-TAX_YEAR = y_2026
+TAX_YEAR = library.load_file_module("constants", YEAR)
+
+schedule_b = library.load_file_module("schedule_b", YEAR)
 
 
 def test_aggregate_zero_interest_entries():
