@@ -142,7 +142,7 @@ def collect_w2():
             if more_w2 == "no":
                 break
         except ValueError:
-            print("Invalid input. Please enter a numeric value for wages.")
+            print("Invalid input. Please enter a numeric value.")
 
     # Populating return dict
     form_data["wages"] = library.irs_round(total_wages)

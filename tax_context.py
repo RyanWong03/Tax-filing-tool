@@ -14,10 +14,13 @@ class tax_context:
         self.schedule_d = library.load_file_module(
             "schedule_d", tax_year
         ).schedule_d_context()
+        self.form_1099r = library.load_file_module(
+            "f1099r", tax_year
+        ).form_1099r_context()
 
         # Modules
-        # self.constants   = load("constants")
         self.f1040_mod = library.load_file_module("f1040", tax_year)
         self.schedule_b_mod = library.load_file_module("schedule_b", tax_year)
         self.f8949_mod = library.load_file_module("f8949", tax_year)
         self.schedule_d_mod = library.load_file_module("schedule_d", tax_year)
+        self.f1099r_mod = library.load_file_module("f1099r", tax_year)

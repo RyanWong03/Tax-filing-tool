@@ -115,7 +115,7 @@ def collect_1099_int(context):
             if more_1099_int == "no":
                 break
         except ValueError:
-            print("Invalid input. Please enter a numeric value for interest.")
+            print("Invalid input. Please enter a numeric value.")
 
 
 # Dividends from 1099-DIV forms
@@ -223,7 +223,7 @@ def collect_1099_div(context):
             if more_1099_div == "no":
                 break
         except ValueError:
-            print("Invalid input. Please enter a numeric value for dividends.")
+            print("Invalid input. Please enter a numeric value.")
 
 
 # Main function to aggregate all the Schedule B information from the 1099-INT and 1099-DIV forms.
