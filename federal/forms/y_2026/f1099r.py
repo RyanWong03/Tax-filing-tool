@@ -91,7 +91,7 @@ def collect_1099_r(context):
             )
             distribution_code = (
                 input(
-                    "Enter the distribution code from box 7a (Warning: this should NOT be blank): "
+                    "Enter the distribution code from box 7a (Warning: this should NOT be blank AND you should only see a max of 2 codes): "
                 )
                 .strip()
                 .upper()

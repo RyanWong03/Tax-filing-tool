@@ -499,3 +499,18 @@ def qualified_dividends_and_capital_gain_tax_worksheet_fillout(context):
     form.save(
         f"{library.get_data_dir()}/{context.tax_year}/supplementary/federal/f_qualified_dividends_and_capital_gain_tax_worksheet.pdf"
     )
+
+
+# This handles IRA distributions.
+def f1040_compute_lines_4a_to_4c(context):
+    for entry in context.form_1099r_context.f1099r_entries:
+        if account_is_ira(entry):
+            pass
+
+
+# Checks if the retirement account is an IRA
+# Arguments:
+#   entry: The individual IRS Form 1099-R entry
+def account_is_ira(entry):
+    ira_distribution_codes = ['J', 'K', 'N', 'Q', 'R', 'S', 'T', 'Y']
+    if entry["account_ira_sep_simple"] is True or (any(c in entry["distribution_code"] for c in ira_distribution_codes)):
