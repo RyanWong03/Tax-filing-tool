@@ -86,3 +86,5 @@ def collect_1099_r(context):
             )
         except ValueError:
             print("Invalid input. Please enter a numeric value.")
+
+#TODO: Handle codes in box 7a
