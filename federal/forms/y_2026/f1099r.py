@@ -84,7 +84,22 @@ def collect_1099_r(context):
                     "Enter the 1st year of designated Roth contributions (0 if blank): "
                 )
             )
+
+            while True:
+                more_1099_r = (
+                    input("Do you have another 1099-R to enter? (yes/no): ")
+                    .strip()
+                    .lower()
+                )
+                if more_1099_r == "no" or more_1099_r == "yes":
+                    break
+                else:
+                    print("Invalid input. Please enter 'yes' or 'no'.")
+
+            if more_1099_r == "no":
+                break
         except ValueError:
             print("Invalid input. Please enter a numeric value.")
 
-#TODO: Handle codes in box 7a
+
+# TODO: Handle codes in box 7a
