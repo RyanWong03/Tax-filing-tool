@@ -11,6 +11,8 @@ class form_1099r_context:
 # Only the fields from the form that are expected from me are implemented.
 # Not implemented:
 # - Box 3: Capital gain
+# - Box 6: NUA in employer's securities
+# - Box 7c: Trump account
 def aggregate_1099_r(context):
     form_avail = input(
         "Please gather all of your 1099-R forms. If none, enter 'n', otherwise press Enter. "
@@ -31,13 +33,13 @@ def aggregate_1099_r(context):
             # If checked, don't trust taxable_amount value, will need to work it out ourselves.
             taxable_amount_not_determined = (
                 input(
-                    'In box 2b is the "Taxable amount not determined" checkbox checked (y/n)'
+                    'In box 2b is the "Taxable amount not determined" checkbox checked (y/n)? '
                 )
                 .strip()
                 .lower()
             )
             total_distribution = (
-                input('In box 2b is the "Total distribution" checkbox checked (y/n)')
+                input('In box 2b is the "Total distribution" checkbox checked (y/n)? ')
                 .strip()
                 .lower()
             )
@@ -49,13 +51,20 @@ def aggregate_1099_r(context):
             # A superior variable name could not be found.
             money_already_taxed = float(
                 input(
-                    "Enter the total employee contributions/designated Roth contributions or insurance premiums from box 5 (0 if blank)"
+                    "Enter the total employee contributions/designated Roth contributions or insurance premiums from box 5 (0 if blank):"
                 )
             )
-            total_nua = float(
+            distribution_code = (
                 input(
-                    "Enter the total NUA in employer's securities from box 6 (0 if blank): "
+                    "Enter the distribution code from box 7a (Warning: this should NOT be blank): "
                 )
+                .strip()
+                .upper()
+            )
+            account_ira_sep_simple = (
+                input('In box 7b is the "IRA/SEP/SIMPLE" checkbox checked (y/n)? ')
+                .strip()
+                .lower()
             )
 
         except ValueError:
