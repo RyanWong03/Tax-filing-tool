@@ -4,7 +4,7 @@ import library
 
 class form_1099r_context:
     def __init__(self):
-        pass
+        self.f1099r_entries = []
 
 
 # Distributions from 1099-R forms
@@ -38,19 +38,46 @@ def collect_1099_r(context):
             taxable_amount = float(
                 input("Enter the total taxable amount from box 2a (0 if blank): ")
             )
+
             # If checked, don't trust taxable_amount value, will need to work it out ourselves.
-            taxable_amount_not_determined = (
-                input(
-                    'In box 2b is the "Taxable amount not determined" checkbox checked (y/n)? '
+            while True:
+                taxable_amount_not_determined = (
+                    input(
+                        'In box 2b is the "Taxable amount not determined" checkbox checked (y/n)? '
+                    )
+                    .strip()
+                    .lower()
                 )
-                .strip()
-                .lower()
-            )
-            total_distribution = (
-                input('In box 2b is the "Total distribution" checkbox checked (y/n)? ')
-                .strip()
-                .lower()
-            )
+
+                match taxable_amount_not_determined:
+                    case "y":
+                        taxable_amount_not_determined = True
+                        break
+                    case "n":
+                        taxable_amount_not_determined = False
+                        break
+                    case _:
+                        print("Invalid input. Please enter 'y' or 'n'.")
+
+            while True:
+                total_distribution = (
+                    input(
+                        'In box 2b is the "Total distribution" checkbox checked (y/n)? '
+                    )
+                    .strip()
+                    .lower()
+                )
+
+                match total_distribution:
+                    case "y":
+                        total_distribution = True
+                        break
+                    case "n":
+                        total_distribution = False
+                        break
+                    case _:
+                        print("Invalid input. Please enter 'y' or 'n'.")
+
             federal_tax_withheld = float(
                 input(
                     "Enter the total federal income tax withheld from box 4 (0 if blank): "
@@ -69,11 +96,24 @@ def collect_1099_r(context):
                 .strip()
                 .upper()
             )
-            account_ira_sep_simple = (
-                input('In box 7b is the "IRA/SEP/SIMPLE" checkbox checked (y/n)? ')
-                .strip()
-                .lower()
-            )
+
+            while True:
+                account_ira_sep_simple = (
+                    input('In box 7b is the "IRA/SEP/SIMPLE" checkbox checked (y/n)? ')
+                    .strip()
+                    .lower()
+                )
+
+                match account_ira_sep_simple:
+                    case "y":
+                        account_ira_sep_simple = True
+                        break
+                    case "n":
+                        account_ira_sep_simple = False
+                        break
+                    case _:
+                        print("Invalid input. Please enter 'y' or 'n'.")
+
             allocable_to_irr_within_5_years = float(
                 input(
                     "Enter the amount allocable to IRR within 5 years from box 10 (0 if blank): "
@@ -83,6 +123,22 @@ def collect_1099_r(context):
                 input(
                     "Enter the 1st year of designated Roth contributions (0 if blank): "
                 )
+            )
+
+            context.form_1099r_context.f1099r_entries.append(
+                {
+                    "payer": payer,
+                    "gross_distribution": gross_distribution,
+                    "taxable_amount": taxable_amount,
+                    "taxable_amount_not_determined": taxable_amount_not_determined,
+                    "total_distribution": total_distribution,
+                    "federal_tax_withheld": federal_tax_withheld,
+                    "money_already_taxed": money_already_taxed,
+                    "distribution_code": distribution_code,
+                    "account_ira_sep_simple": account_ira_sep_simple,
+                    "allocable_to_irr_within_5_years": allocable_to_irr_within_5_years,
+                    "first_year_designated_roth_contribution": first_year_designated_roth_contribution,
+                }
             )
 
             while True:
