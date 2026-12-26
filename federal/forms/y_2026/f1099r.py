@@ -13,7 +13,15 @@ class form_1099r_context:
 # - Box 3: Capital gain
 # - Box 6: NUA in employer's securities
 # - Box 7c: Trump account
-def aggregate_1099_r(context):
+# - Box 7d: Earnings on excess contrib.
+# - Box 8a: Other
+# - Box 8b: Percentage of annuity contract
+# - Box 9a: Percentage of total dist.
+# - Box 9b: Total employee contrib.
+# - Box 12: FATCA filing requirement
+# - Box 13: Date of payment
+# For boxes 14-19, it's unlikely these will be filled out. If they are, we can handle these manually.
+def collect_1099_r(context):
     form_avail = input(
         "Please gather all of your 1099-R forms. If none, enter 'n', otherwise press Enter. "
     )
@@ -66,6 +74,15 @@ def aggregate_1099_r(context):
                 .strip()
                 .lower()
             )
-
+            allocable_to_irr_within_5_years = float(
+                input(
+                    "Enter the amount allocable to IRR within 5 years from box 10 (0 if blank): "
+                )
+            )
+            first_year_designated_roth_contribution = int(
+                input(
+                    "Enter the 1st year of designated Roth contributions (0 if blank): "
+                )
+            )
         except ValueError:
             print("Invalid input. Please enter a numeric value.")
