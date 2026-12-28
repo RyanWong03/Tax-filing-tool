@@ -153,9 +153,7 @@ def collect_1099_r(context):
                 "T",
             ]
             if context.form_1040_context.account_is_ira(entry) is True:
-                if any(c in distribution_code for c in eligible_ira_rollover_codes) or (
-                    distribution_code == "G" and account_ira_sep_simple is True
-                ):
+                if any(c in distribution_code for c in eligible_ira_rollover_codes):
                     while True:
                         rolled_over = (
                             input(
