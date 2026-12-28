@@ -114,9 +114,6 @@ def collect_1099_r(context):
                     case _:
                         print("Invalid input. Please enter 'y' or 'n'.")
 
-            # TODO: Ask user if this distribution includes a 60-day rollover, and if so ask how much was rolled over (IRA).
-            # TODO: If code is 4 and account is of IRA type, ask if they are the spouse.
-
             allocable_to_irr_within_5_years = float(
                 input(
                     "Enter the amount allocable to IRR within 5 years from box 10 (0 if blank): "
@@ -128,21 +125,79 @@ def collect_1099_r(context):
                 )
             )
 
-            context.form_1099r_context.f1099r_entries.append(
-                {
-                    "payer": payer,
-                    "gross_distribution": gross_distribution,
-                    "taxable_amount": taxable_amount,
-                    "taxable_amount_not_determined": taxable_amount_not_determined,
-                    "total_distribution": total_distribution,
-                    "federal_tax_withheld": federal_tax_withheld,
-                    "money_already_taxed": money_already_taxed,
-                    "distribution_code": distribution_code,
-                    "account_ira_sep_simple": account_ira_sep_simple,
-                    "allocable_to_irr_within_5_years": allocable_to_irr_within_5_years,
-                    "first_year_designated_roth_contribution": first_year_designated_roth_contribution,
-                }
-            )
+            entry = {
+                "payer": payer,
+                "gross_distribution": gross_distribution,
+                "taxable_amount": taxable_amount,
+                "taxable_amount_not_determined": taxable_amount_not_determined,
+                "total_distribution": total_distribution,
+                "federal_tax_withheld": federal_tax_withheld,
+                "money_already_taxed": money_already_taxed,
+                "distribution_code": distribution_code,
+                "account_ira_sep_simple": account_ira_sep_simple,
+                "allocable_to_irr_within_5_years": allocable_to_irr_within_5_years,
+                "first_year_designated_roth_contribution": first_year_designated_roth_contribution,
+            }
+
+            context.form_1099r_context.f1099r_entries.append(entry)
+
+            # TODO: Ask user if this distribution includes a 60-day rollover, and if so ask how much was rolled over (IRA).
+            ira_rolled_over = False
+            ira_amount_rolled_over = 0
+            eligible_ira_rollover_codes = [
+                "1",
+                "2",
+                "3",
+                "7",
+                "J",
+                "K",
+                "Q",
+                "S",
+                "T",
+            ]
+            if context.form_1040_context.account_is_ira(entry) is True:
+                if any(c in distribution_code for c in eligible_ira_rollover_codes) or (
+                    distribution_code == "G" and account_ira_sep_simple is True
+                ):
+                    while True:
+                        rolled_over = (
+                            input(
+                                "Does this distribution include a 60-day rollover (y/n)? "
+                            )
+                            .strip()
+                            .lower()
+                        )
+                        if rolled_over == "y" or rolled_over == "n":
+                            break
+                        else:
+                            print("Invalid input. Please enter 'y' or 'n'.")
+
+                    if rolled_over == "y":
+                        ira_rolled_over = True
+                    
+                    if ira_rolled_over is True:
+                        ira_amount_rolled_over = float(input("Enter the amount rolled over: "))
+                elif distribution_code == '4':
+                    user_is_spouse = input("Are you the spouse of the deceased person (y/n)? ").strip().lower()
+                    if user_is_spouse == 'y':
+                        while True:
+                        rolled_over = (
+                            input(
+                                "Does this distribution include a 60-day rollover (y/n)? "
+                            )
+                            .strip()
+                            .lower()
+                        )
+                        if rolled_over == "y" or rolled_over == "n":
+                            break
+                        else:
+                            print("Invalid input. Please enter 'y' or 'n'.")
+
+                    if rolled_over == "y":
+                        ira_rolled_over = True
+                    
+                    if ira_rolled_over is True:
+                        ira_amount_rolled_over = float(input("Enter the amount rolled over: "))
 
             while True:
                 more_1099_r = (
