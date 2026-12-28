@@ -114,6 +114,9 @@ def collect_1099_r(context):
                     case _:
                         print("Invalid input. Please enter 'y' or 'n'.")
 
+            # TODO: Ask user if this distribution includes a 60-day rollover, and if so ask how much was rolled over (IRA).
+            # TODO: If code is 4 and account is of IRA type, ask if they are the spouse.
+
             allocable_to_irr_within_5_years = float(
                 input(
                     "Enter the amount allocable to IRR within 5 years from box 10 (0 if blank): "
