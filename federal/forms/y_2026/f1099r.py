@@ -139,68 +139,7 @@ def collect_1099_r(context):
                 "first_year_designated_roth_contribution": first_year_designated_roth_contribution,
             }
 
-            ira_rolled_over = False
-            ira_amount_rolled_over = 0
-            eligible_ira_rollover_codes = [
-                "1",
-                "2",
-                "3",
-                "7",
-                "J",
-                "K",
-                "Q",
-                "S",
-                "T",
-            ]
-            if context.form_1040_context.account_is_ira(entry) is True:
-                if any(c in distribution_code for c in eligible_ira_rollover_codes):
-                    while True:
-                        rolled_over = (
-                            input(
-                                "Does this distribution include a 60-day rollover (y/n)? "
-                            )
-                            .strip()
-                            .lower()
-                        )
-                        if rolled_over == "y" or rolled_over == "n":
-                            break
-                        else:
-                            print("Invalid input. Please enter 'y' or 'n'.")
-
-                    if rolled_over == "y":
-                        ira_rolled_over = True
-
-                    if ira_rolled_over is True:
-                        ira_amount_rolled_over = float(
-                            input("Enter the amount rolled over: ")
-                        )
-                elif distribution_code == "4":
-                    user_is_spouse = (
-                        input("Are you the spouse of the deceased person (y/n)? ")
-                        .strip()
-                        .lower()
-                    )
-                    if user_is_spouse == "y":
-                        while True:
-                            rolled_over = (
-                                input(
-                                    "Does this distribution include a 60-day rollover (y/n)? "
-                                )
-                                .strip()
-                                .lower()
-                            )
-                            if rolled_over == "y" or rolled_over == "n":
-                                break
-                            else:
-                                print("Invalid input. Please enter 'y' or 'n'.")
-
-                        if rolled_over == "y":
-                            ira_rolled_over = True
-
-                        if ira_rolled_over is True:
-                            ira_amount_rolled_over = float(
-                                input("Enter the amount rolled over: ")
-                            )
+            ira_rolled_over, ira_amount_rolled_over = get_ira_rollover_status_and_amount(entry)
 
             entry["ira_rolled_over"] = ira_rolled_over
             entry["ira_amount_rolled_over"] = ira_amount_rolled_over
@@ -222,6 +161,70 @@ def collect_1099_r(context):
                 break
         except ValueError:
             print("Invalid input. Please enter a numeric value.")
+
+
+# Asks user if IRA was rolled over, and if so, the amount rolled over.
+# Arguments:
+#   entry: The individual IRS Form 1099-R entry
+# Return values:
+#   ira_rolled_over -> bool: Status as to whether IRA was rolled over or not
+#   ira_amount_rolled_over -> float: Amount rolled over (if at all)
+def get_ira_rollover_status_and_amount(entry):
+    ira_rolled_over = False
+    ira_amount_rolled_over = 0
+
+    if check_if_eligible_ira_rollover(entry) is True:
+        while True:
+            rolled_over = (
+                input("Does this distribution include a 60-day rollover (y/n)? ")
+                .strip()
+                .lower()
+            )
+            if rolled_over == "y" or rolled_over == "n":
+                break
+            else:
+                print("Invalid input. Please enter 'y' or 'n'.")
+
+        if rolled_over == "y":
+            ira_rolled_over = True
+
+        if ira_rolled_over is True:
+            ira_amount_rolled_over = float(input("Enter the amount rolled over: "))
+
+    return ira_rolled_over, ira_amount_rolled_over
+
+
+# Checks if we have an elgibie IRA rollover
+# Arguments:
+#   entry: The individual IRS Form 1099-R entry
+# Return values:
+#   bool: True if IRA rollover is eligible, false if ineligible
+
+#TODO: there are more checks needed to see if the rollover was eligible as the codes don't say enough.
+def check_if_eligible_ira_rollover(entry):
+    eligible_ira_rollover_codes = [
+        "1",
+        "2",
+        "3",
+        "7",
+        "J",
+        "K",
+        "Q",
+        "S",
+        "T",
+    ]
+    if context.form_1040_context.account_is_ira(entry) is True and any(
+        c in distribution_code for c in eligible_ira_rollover_codes
+    ):
+        return True
+    elif distribution_code == "4":
+        user_is_spouse = (
+            input("Are you the spouse of the deceased person (y/n)? ").strip().lower()
+        )
+        if user_is_spouse == "y":
+            return True
+
+    return False
 
 
 # TODO: Handle codes in box 7a

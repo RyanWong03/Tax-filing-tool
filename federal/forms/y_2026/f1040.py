@@ -535,3 +535,5 @@ def check_ira_exception_one(entry):
     ineligible_rollover_codes = ["5", "8", "N", "P", "R", "Y"]
     if any(c in entry["distribution_code"] for c in ineligible_rollover_codes):
         return
+
+    # NOTE: Code G with box 7b checked is automatic rollover, check box 4c.
