@@ -139,9 +139,6 @@ def collect_1099_r(context):
                 "first_year_designated_roth_contribution": first_year_designated_roth_contribution,
             }
 
-            context.form_1099r_context.f1099r_entries.append(entry)
-
-            # TODO: Ask user if this distribution includes a 60-day rollover, and if so ask how much was rolled over (IRA).
             ira_rolled_over = False
             ira_amount_rolled_over = 0
             eligible_ira_rollover_codes = [
@@ -174,30 +171,43 @@ def collect_1099_r(context):
 
                     if rolled_over == "y":
                         ira_rolled_over = True
-                    
-                    if ira_rolled_over is True:
-                        ira_amount_rolled_over = float(input("Enter the amount rolled over: "))
-                elif distribution_code == '4':
-                    user_is_spouse = input("Are you the spouse of the deceased person (y/n)? ").strip().lower()
-                    if user_is_spouse == 'y':
-                        while True:
-                        rolled_over = (
-                            input(
-                                "Does this distribution include a 60-day rollover (y/n)? "
-                            )
-                            .strip()
-                            .lower()
-                        )
-                        if rolled_over == "y" or rolled_over == "n":
-                            break
-                        else:
-                            print("Invalid input. Please enter 'y' or 'n'.")
 
-                    if rolled_over == "y":
-                        ira_rolled_over = True
-                    
                     if ira_rolled_over is True:
-                        ira_amount_rolled_over = float(input("Enter the amount rolled over: "))
+                        ira_amount_rolled_over = float(
+                            input("Enter the amount rolled over: ")
+                        )
+                elif distribution_code == "4":
+                    user_is_spouse = (
+                        input("Are you the spouse of the deceased person (y/n)? ")
+                        .strip()
+                        .lower()
+                    )
+                    if user_is_spouse == "y":
+                        while True:
+                            rolled_over = (
+                                input(
+                                    "Does this distribution include a 60-day rollover (y/n)? "
+                                )
+                                .strip()
+                                .lower()
+                            )
+                            if rolled_over == "y" or rolled_over == "n":
+                                break
+                            else:
+                                print("Invalid input. Please enter 'y' or 'n'.")
+
+                        if rolled_over == "y":
+                            ira_rolled_over = True
+
+                        if ira_rolled_over is True:
+                            ira_amount_rolled_over = float(
+                                input("Enter the amount rolled over: ")
+                            )
+
+            entry["ira_rolled_over"] = ira_rolled_over
+            entry["ira_amount_rolled_over"] = ira_amount_rolled_over
+
+            context.form_1099r_context.f1099r_entries.append(entry)
 
             while True:
                 more_1099_r = (
