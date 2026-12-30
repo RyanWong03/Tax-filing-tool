@@ -139,7 +139,9 @@ def collect_1099_r(context):
                 "first_year_designated_roth_contribution": first_year_designated_roth_contribution,
             }
 
-            ira_rolled_over, ira_amount_rolled_over = get_ira_rollover_status_and_amount(entry)
+            ira_rolled_over, ira_amount_rolled_over = (
+                get_ira_rollover_status_and_amount(entry)
+            )
 
             entry["ira_rolled_over"] = ira_rolled_over
             entry["ira_amount_rolled_over"] = ira_amount_rolled_over
@@ -200,7 +202,9 @@ def get_ira_rollover_status_and_amount(entry):
 # Return values:
 #   bool: True if IRA rollover is eligible, false if ineligible
 
-#TODO: there are more checks needed to see if the rollover was eligible as the codes don't say enough.
+
+# TODO: there are more checks needed to see if the rollover was eligible as the codes don't say enough.
+# TODO: Ask about the 1 rollover per year
 def check_if_eligible_ira_rollover(entry):
     eligible_ira_rollover_codes = [
         "1",
@@ -212,17 +216,22 @@ def check_if_eligible_ira_rollover(entry):
         "Q",
         "S",
         "T",
+        "4",
     ]
-    if context.form_1040_context.account_is_ira(entry) is True and any(
-        c in distribution_code for c in eligible_ira_rollover_codes
-    ):
-        return True
-    elif distribution_code == "4":
-        user_is_spouse = (
-            input("Are you the spouse of the deceased person (y/n)? ").strip().lower()
-        )
-        if user_is_spouse == "y":
-            return True
+    if context.form_1040_context.account_is_ira(entry) is True:
+        # Ensures the distribution code only contains eligible IRA rollover codes.
+        # Example: "7A" would return False since 'A' is not an eligible code.
+        # Example: "1K" would pass that test (not return True yet though) since both '1' and 'K' are eligible codes.
+        if not all(c in eligible_ira_rollover_codes for c in distribution_code):
+            return False
+        elif distribution_code == "4":
+            user_is_spouse = (
+                input("Are you the spouse of the deceased person (y/n)? ")
+                .strip()
+                .lower()
+            )
+            if user_is_spouse == "n":
+                return False
 
     return False
 

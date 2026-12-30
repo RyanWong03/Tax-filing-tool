@@ -527,6 +527,9 @@ def account_is_ira(entry):
 # Arguments:
 #   entry: The individual IRS Form 1099-R entry
 def check_ira_exception_one(entry):
+    # NOTE: Code G with box 7b checked is automatic rollover, check box 4c.
+
+    
     # First check if the distribution can even possibly be considered a rollover.
     # This can be done by checking the distribution code they have in box 7a.
     # TODO: This check may now be unnecessary. When collecting 1099-R data,
@@ -536,4 +539,4 @@ def check_ira_exception_one(entry):
     if any(c in entry["distribution_code"] for c in ineligible_rollover_codes):
         return
 
-    # NOTE: Code G with box 7b checked is automatic rollover, check box 4c.
+
