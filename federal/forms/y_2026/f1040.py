@@ -503,7 +503,7 @@ def qualified_dividends_and_capital_gain_tax_worksheet_fillout(context):
 
 # This handles IRA distributions.
 def f1040_compute_lines_4a_to_4c(context):
-    for entry in context.form_1099r_context.f1099r_entries:
+    for entry in context.form_1099r.f1099r_entries:
         if account_is_ira(entry) is True:
             pass
 
@@ -527,16 +527,14 @@ def account_is_ira(entry):
 # Arguments:
 #   entry: The individual IRS Form 1099-R entry
 def check_ira_exception_one(entry):
-    # NOTE: Code G with box 7b checked is automatic rollover, check box 4c.
+    # TODO: Code G with box 7b checked is automatic rollover, check box 4c.
+    pass
 
-    
     # First check if the distribution can even possibly be considered a rollover.
     # This can be done by checking the distribution code they have in box 7a.
     # TODO: This check may now be unnecessary. When collecting 1099-R data,
     # we ask the user if the distribution contained a rollover and amount if so.
     # Therefore this check becomes irrevelant.
-    ineligible_rollover_codes = ["5", "8", "N", "P", "R", "Y"]
-    if any(c in entry["distribution_code"] for c in ineligible_rollover_codes):
-        return
-
-
+    # ineligible_rollover_codes = ["5", "8", "N", "P", "R", "Y"]
+    # if any(c in entry["distribution_code"] for c in ineligible_rollover_codes):
+    #     return
