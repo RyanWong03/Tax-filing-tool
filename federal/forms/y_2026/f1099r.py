@@ -141,7 +141,7 @@ def collect_1099_r(context):
 
             if not any(c in distribution_code for c in "GH"):
                 while True:
-                    ira_rolled_over = (
+                    has_60_day_rollover = (
                         input(
                             "Was this money paid to you, and did you then put any of it into an IRA or workplace plan (y/n)? "
                         )
@@ -149,7 +149,7 @@ def collect_1099_r(context):
                         .lower()
                     )
 
-                    match ira_rolled_over:
+                    match has_60_day_rollover:
                         case "y":
                             raise SystemExit(
                                 "STOP: This tool does not support 60-day rollovers."
